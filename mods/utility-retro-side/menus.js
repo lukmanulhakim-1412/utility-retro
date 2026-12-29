@@ -53,7 +53,7 @@ export function formatShortcut(keys, mac) {
 }
 
 export function icon(name, size) {
-  return svg(iconPath(`${name}`)).size(iconSize(size)).flex_none();
+  return svg(iconPath(`${name}`)).size(iconSize(size, name)).flex_none();
 }
 
 export class SidebarMenu {
