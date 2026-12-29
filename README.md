@@ -37,7 +37,7 @@ two-step shadows instead of blur.
 | Part | What it shows and does |
 |---|---|
 | **Sidebar** (268 px, folds to a rail) | Spaces grouped by machine, each with its agents and helpers in a tree. Agent rows are tinted by state: green done, blue needs you, red failed. Fold a space to see only its most urgent state and agent count. |
-| **Clock** | Seven-segment 12-hour clock with blinking colon, seconds, AM/PM and the date, for full-screen work without the menu bar. Stacks vertically when the sidebar is folded. |
+| **Clock** | Seven-segment 12-hour clock with blinking colon, seconds, AM/PM and the date, for full-screen work without the menu bar. Stacks vertically when the sidebar is folded. The Clock option can shrink it to one line in the sidebar footer or turn it off. |
 | **Agent usage** | Plan limits and use for Claude, Codex, Copilot, Mistral, Kiro, OpenCode and Antigravity. `cmd-shift-u` opens the full dashboard. |
 | **Tab bar** | Square tabs with a hard shadow on the active one, and icon buttons for the Files, Changes (Git), Todo, Bookmarks, Notes and Tools panels. |
 | **Files panel** | Material file icons, multi-select (shift, cmd), rename, new file/folder, copy/cut/paste, drag and drop, delete with confirm, copy path. Double-click opens a file in the editor. |
@@ -60,7 +60,8 @@ two-step shadows instead of blur.
 | selected | `#34371a` | selected rows |
 | border | `#7d7a6c` | borders |
 | working / blocked / done | `#f0a63a` / `#ff5a4d` / `#5be28a` | agent states |
-| shadow steps | `#a8b520`, `#5c6412` | the hard 3 px + 3 px shadow on the main card, the side panel and the pop-ups of the Files, Todo, Bookmarks, Notes and Tools panels |
+| shadow steps | `#a8b520`, `#5c6412` | the hard 3 px + 3 px shadow on the main card and the pop-ups of the Files, Todo, Bookmarks, Notes and Tools panels |
+| panel shadow | `#4a473e`, `#2e2c27` | the same shadow in grey on the side panel, so the accent stays on the terminals |
 
 Fonts: [Space Mono](https://github.com/googlefonts/spacemono) (UI, included in `fonts/`) and JetBrains
 Mono 14 (terminals, ships with Herdr).
@@ -75,6 +76,7 @@ Settings > Look shows these for Utility Retro:
 | Space marks | Color, Letter (installed as Letter) |
 | Helpers | Show (default), Folded |
 | Square corners | on (default). Turn it off for the rounded look the mods also support. |
+| Clock | Big (default), Small (one line in the footer), Off (installed as Small) |
 
 ## Install
 

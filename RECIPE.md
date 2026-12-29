@@ -34,12 +34,16 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
     local time.
   - **Agent usage** (62 px): one row per agent with a plan (icon, name, bar, percent), then a line
     such as "both will last".
-  - **Footer** (32 px): the machine picker (icon, "This computer", chevron) and a settings gear.
+  - **Footer** (32 px): a settings gear on the right. With the Clock option on Small, the left side
+    shows "06:38 AM" in the accent color and "Wed 30 Dec" in `dim`, redrawn once a minute.
+  - The Spaces heading has a machine button (monitor or server icon, opens the machine picker) next to "+".
+  - A machine header's "+" (new space there) only shows while the pointer is on that header.
 - **Tab bar** (46 px):
   - Tabs are square with a 1 px border, a program icon and a name. The active tab has an accent border
     and a hard shadow of two 3 px steps (`#a8b520`, then `#5c6412`) down and right.
-  - The close button is an 18 px bordered square in muted brick red (`#9c4a3c`, icon `#c0705f`), and
-    "+" is a 24 px bordered square.
+  - The close button is an 18 px bordered square that only shows while the pointer is on the active tab
+    (its slot stays, so the tab never changes width). It is `border`/`muted` and turns brick red
+    (`#9c4a3c55`, icon `#e0917f`) when hovered. "+" is a 24 px bordered square.
   - On the right are icon-only buttons for Files, Changes, Todo, Bookmarks, Notes and Tools. The open panel's button has a
     2 px accent border and the same hard shadow.
 - **Main card**: the active tab's panes on `background`, each with a 2 px border.
@@ -50,7 +54,7 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
   - The card has the two-step hard shadow, built from layout rows and columns (3 px `#a8b520`, then 3 px
     `#5c6412`).
 - **Side panel** (374 px incl. shadow, 280 to 900, hidden until a panel button is clicked): a stack of
-  Files, Changes (Git panel), Todo, Bookmarks, Notes and Tools inside a 2 px border, with the same hard shadow. Each panel
+  Files, Changes (Git panel), Todo, Bookmarks, Notes and Tools inside a 2 px border, with the same hard shadow in grey (`#4a473e`, then `#2e2c27`). Each panel
   is bare (no own frame).
 
 When the sidebar is narrower than 160 px it becomes a rail:
@@ -58,7 +62,8 @@ When the sidebar is narrower than 160 px it becomes a rail:
 - The sidebar toggle and "+" become 26 px bordered squares, stacked.
 - The clock stacks hours, a blinking dot pair and minutes (14×24 digits), then AM/PM and "29 Dec", and
   grows its block to 112 px.
-- The footer becomes two stacked squares (settings, machine) and grows to 70 px.
+- The footer becomes two stacked squares (settings, machine) and grows to 70 px. With the Clock on
+  Small, hours over minutes over AM/PM sit above them and the footer grows to 118 px.
 
 ## How it behaves
 
@@ -81,7 +86,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
     - The chevron folds a space's agents (kept across restarts).
     - Clicking a helper peeks at it.
     - Right-clicking a space opens a square menu (Rename, New/Open worktree in git folders, Color, Close).
-    - The machine picker opens a popup.
+    - The machine button in the Spaces heading (or the rail's bottom square) opens the machine picker popup.
   - **Tab bar**:
     - A panel button toggles its panel, and each space remembers which panel was open.
     - Double-clicking a tab renames it.
@@ -155,7 +160,8 @@ When the sidebar is narrower than 160 px it becomes a rail:
   - Root fields: `"theme": "utility-retro"`, `"titlebar": "none"`, `"traffic_lights": [12, 16]`,
     `"terminal_menu": "utility-retro-menu"`, `"toast": "utility-retro-toast"`,
     `"link_handlers": ["editor-links"]`, `"preview": "layouts/utility-retro.svg"`.
-  - Options: `sidebar_button`, `space_marks`, `helpers`, and `retro_corners` (switch, default on).
+  - Options: `sidebar_button`, `space_marks`, `helpers`, `retro_corners` (switch, default on) and
+    `clock` (big/small/off; small and off set `clock` hidden, and the footer draws the small clock).
 - **Theme** `themes/utility-retro.json`, and **fonts** `fonts/SpaceMono-*.ttf`.
 - **Mods and their props**:
   - `utility-retro-side`, with props `{part: "top" | "spaces" | "foot"}`, is a copy of Herdr's `sheet-side`.
@@ -266,3 +272,5 @@ When the sidebar is narrower than 160 px it becomes a rail:
 ` between lines.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.
+- Clock on Small hides the LCD block and shows "hh:mm AM  Wed 30 Dec" in the footer; Off shows only the gear.
+- The active tab's close button and a machine header's "+" appear only on hover.

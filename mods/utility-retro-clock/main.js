@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { checking, layout, run, theme, window as win } from "herdr";
+import { checking, layout, layoutOptions, run, theme, window as win } from "herdr";
 
 // A seven-segment clock for the sidebar: 12-hour time, seconds, AM/PM and the date, for when
 // the window is full screen and the menu bar clock is gone.
@@ -54,7 +54,8 @@ export default class Clock extends View {
     const tick = (cx) => {
       this.now = new Date();
       // Skip the redraw while the window is minimized or hidden; the next visible tick catches up.
-      if (win()?.visible !== false) cx.notify();
+      // Also skip it while the Clock option hides this block (Small or Off).
+      if (win()?.visible !== false && (layoutOptions().clock ?? "big") === "big") cx.notify();
       cx.timer.after(1000 - (Date.now() % 1000) + 5, tick);
     };
     cx.timer.after(1000 - (Date.now() % 1000) + 5, tick);

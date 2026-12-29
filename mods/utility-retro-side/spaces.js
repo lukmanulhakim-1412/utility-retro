@@ -465,6 +465,11 @@ export class SpaceList {
       const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
         .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(R(6)).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : personal.localName))
         .cursor_pointer().hover(s => s.bg(t.hover))
+        // Hover state for the + button, which only shows while the pointer is on this row.
+        .on_hover((on, cx) => {
+          const next = on ? m : this.hoverMachine === m ? undefined : this.hoverMachine;
+          if (next !== this.hoverMachine) { this.hoverMachine = next; cx.notify(); }
+        })
         .on_click((_e, cx) => {
           if (collapsed && login) { run("app.settings", { section: "machines" }); return; }
           folded ? this.folded.delete(m) : this.folded.add(m);
@@ -485,7 +490,7 @@ export class SpaceList {
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().px(4).rounded(R(4)).hover(s => s.bg(t.hover).text_color(t.foreground))
+          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().opacity(this.hoverMachine === m ? 1 : 0).tooltip(`New space on ${m ?? personal.localName}`).px(4).rounded(R(4)).hover(s => s.bg(t.hover).text_color(t.foreground))
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child("+")))
           .child(div().size(6).rounded(R(3)).flex_none().bg(connected ? t.ansi2 : t.dim))
           .child(svg(iconPath(`chevron-${folded ? "right" : "down"}`)).size(iconSize(11)).flex_none()));

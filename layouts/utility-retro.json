@@ -53,6 +53,38 @@
       "kind": "switch",
       "label": "Square corners",
       "default": true
+    },
+    "clock": {
+      "kind": "choice",
+      "label": "Clock",
+      "description": "Big LCD clock, one line in the sidebar footer, or none.",
+      "default": "big",
+      "choices": [
+        {
+          "value": "big",
+          "label": "Big"
+        },
+        {
+          "value": "small",
+          "label": "Small"
+        },
+        {
+          "value": "off",
+          "label": "Off"
+        }
+      ],
+      "set": {
+        "small": {
+          "clock": {
+            "hidden": true
+          }
+        },
+        "off": {
+          "clock": {
+            "hidden": true
+          }
+        }
+      }
     }
   },
   "type": "row",
@@ -423,7 +455,7 @@
                               "id": "panel-c1",
                               "type": "row",
                               "children": [],
-                              "background": "#a8b520"
+                              "background": "#4a473e"
                             }
                           ],
                           "size": {
@@ -447,7 +479,7 @@
                               "id": "panel-d1",
                               "type": "row",
                               "children": [],
-                              "background": "#5c6412"
+                              "background": "#2e2c27"
                             }
                           ],
                           "size": {
@@ -474,7 +506,7 @@
                           "id": "panel-r1b",
                           "type": "row",
                           "children": [],
-                          "background": "#a8b520"
+                          "background": "#4a473e"
                         },
                         {
                           "id": "panel-r1c",
@@ -483,7 +515,7 @@
                           "size": {
                             "px": 3
                           },
-                          "background": "#5c6412"
+                          "background": "#2e2c27"
                         }
                       ],
                       "size": {
@@ -507,7 +539,7 @@
                           "id": "panel-r2b",
                           "type": "row",
                           "children": [],
-                          "background": "#5c6412"
+                          "background": "#2e2c27"
                         }
                       ],
                       "size": {

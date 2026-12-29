@@ -341,6 +341,11 @@ export default class Tabs extends View {
         .when(c.active, el => el.bg(sheetColor ?? t.background).font_medium()
           .when(Number.isFinite(tabWidth), tab => tab.max_w(Math.max(0, tabWidth - (compact ? 0 : 18))).tooltip(name)))
         .when(!programSheet, el => el.hover(s => s.bg(t.hover)))
+        // The close button only shows while the pointer is on the tab; its slot stays so the width never jumps.
+        .when(c.active, el => el.on_hover((on, cx) => {
+          const next = on ? c.id : this.hoverTab === c.id ? null : this.hoverTab;
+          if (next !== this.hoverTab) { this.hoverTab = next; cx.notify(); }
+        }))
         .text_color(ink)
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = c.id; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
         .on_mouse_up("left", () => {
@@ -356,7 +361,8 @@ export default class Tabs extends View {
         .when(!squeeze && c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(!squeeze && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(6).rounded(R(3)).bg(t[c.status])))
         .when(c.active && !squeeze, el => el.child(div().id(`close-${c.id}`).size(18).flex_none().flex().items_center().justify_center().cursor_pointer()
-          .rounded(R(4)).border_1().border_color("#9c4a3c").bg("#9c4a3c26").text_color("#c0705f")
+          .rounded(R(4)).border_1().border_color(closeInk ?? t.border).text_color(closeInk ?? t.muted)
+          .opacity(this.hoverTab === c.id ? 1 : 0)
           .hover(s => s.bg("#9c4a3c55").text_color("#e0917f").border_color("#c0705f"))
           .accessibility_label("Close tab").tooltip("Close tab")
           .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(10))));

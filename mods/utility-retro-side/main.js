@@ -2,11 +2,17 @@ import { R } from "./style.js";
 import { personal } from "./personal.js";
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
-import { agents, checking, keys, layout, openOverlay, props, run, setAgentOrder, spaces, theme, updates, window } from "herdr";
+import { agents, checking, keys, layout, layoutOptions, openOverlay, props, run, setAgentOrder, spaces, theme, updates, window } from "herdr";
 import { AgentList } from "./agents.js";
 import { SidebarMenu, formatShortcut, icon } from "./menus.js";
 import { SpaceList } from "./spaces.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const pad = (n) => String(n).padStart(2, "0");
+// The layout's Clock option: "small" puts a one-line clock in this footer instead of the LCD block.
+const smallClock = () => layoutOptions().clock === "small";
 
 export default class SheetSide extends View {
   init(_props, cx) {
@@ -14,6 +20,14 @@ export default class SheetSide extends View {
     if (options?.menu) { this.menu = new SidebarMenu(options, cx); return; }
     this.part = options?.part ?? "spaces";
     const persist = !checking();
+    if (this.part === "foot" && persist) {
+      // The small clock shows minutes only: one redraw a minute, and none while it is off or the window is hidden.
+      const tick = (cx) => {
+        if (smallClock() && window()?.visible !== false) cx.notify();
+        cx.timer.after(60000 - (Date.now() % 60000) + 50, tick);
+      };
+      cx.timer.after(60000 - (Date.now() % 60000) + 50, tick);
+    }
     if (this.part === "spaces") {
       this.spaces = new SpaceList(cx, persist);
       this.agents = new AgentList(cx, persist);
@@ -78,30 +92,44 @@ export default class SheetSide extends View {
       .text_size(11.5).font_medium().text_color(t.dim).child(title);
   }
 
-  footer(t, narrow) {
+  openMachines() {
+    openOverlay({ mod: "utility-retro-side", kind: "popup", width: 220, height: 320, props: { menu: "machines" } });
+  }
+
+  machineButton(t, rail) {
     const machine = spaces().find(s => s.active)?.machine ?? null;
-    const label = machine ?? personal.localName;
-    const openMachines = () => openOverlay({ mod: "utility-retro-side", kind: "popup", width: 220, height: 320,
-      props: { menu: "machines" } });
+    const label = `Machines: ${machine ?? personal.localName}`;
+    const make = rail ? this.railButton : this.button;
+    return make.call(this, t, "sheet-machines", machine ? "server" : "monitor", label, () => this.openMachines());
+  }
+
+  footer(t, narrow) {
     const { app, mode } = updates();
-    const settings = this.button(t, "sheet-settings", "settings", "Settings", () => run("app.settings"))
-      .relative().when(Boolean(app.ready || (app.available && !(mode === "auto" && app.downloading))), el => el.child(div().absolute().top(3).right(3).size(5).rounded(R(999)).bg(t.accent)));
-    // Folded rail: settings above, machine below. The footer block grows to fit and goes back when expanded.
-    const want = narrow ? 70 : 32;
+    const dot = el => el.relative().when(Boolean(app.ready || (app.available && !(mode === "auto" && app.downloading))),
+      el => el.child(div().absolute().top(3).right(3).size(5).rounded(R(999)).bg(t.accent)));
+    const small = smallClock();
+    const n = new Date();
+    const h12 = n.getHours() % 12 || 12, ampm = n.getHours() >= 12 ? "PM" : "AM";
+    const tip = `${DAYS[n.getDay()]}, ${n.getDate()} ${MONTHS[n.getMonth()]} ${n.getFullYear()}`;
+    // Folded rail: clock, settings, machine. The footer block grows to fit and goes back when expanded.
+    const want = narrow ? (small ? 118 : 70) : 32;
     const foot = findNode(layout(), "sidebar-footer");
     if (foot && foot.size?.px !== want && !checking()) run("layout.resize", { id: "sidebar-footer", px: want });
     if (narrow) return v_flex().size_full().items_center().justify_end().gap(6).pb(8)
-      .child(this.railButton(t, "sheet-settings", "settings", "Settings", () => run("app.settings"))
-        .relative().when(Boolean(app.ready || (app.available && !(mode === "auto" && app.downloading))), el => el.child(div().absolute().top(3).right(3).size(5).rounded(R(999)).bg(t.accent))))
-      .child(this.railButton(t, "sheet-machines", machine ? "server" : "monitor", label, openMachines));
+      .when(small, el => el.child(v_flex().id("sheet-clock").items_center().text_size(12).line_height(1).text_color(t.accent).tooltip(tip)
+        .child(div().child(pad(h12))).child(div().child(pad(n.getMinutes())))
+        .child(div().mt(2).text_size(10).text_color(t.dim).child(ampm))))
+      .child(dot(this.railButton(t, "sheet-settings", "settings", "Settings", () => run("app.settings"))))
+      .child(this.machineButton(t, true));
 
     // A hairline like the one over Agents: a long list ends here instead of running into the footer.
-    return h_flex().size_full().px(8).items_center().justify_between().border_t(1).border_color(t.border)
-      .child(h_flex().id("sheet-machines").h(28).min_w(0).px(8).gap(9).items_center().rounded(R(7))
-        .text_size(12.5).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().on_click(openMachines)
-        .child(icon(machine ? "server" : "monitor", 15))
-        .child(div().min_w(0).truncate().child(label)).child(icon("chevron-down", 13)))
-      .child(settings);
+    return h_flex().size_full().pl(16).pr(8).items_center().justify_between().border_t(1).border_color(t.border)
+      .child(small
+        ? h_flex().id("sheet-clock").min_w(0).gap(8).items_center().text_size(12.5).tooltip(tip)
+            .child(div().flex_none().text_color(t.accent).child(`${pad(h12)}:${pad(n.getMinutes())} ${ampm}`))
+            .child(div().min_w(0).truncate().text_color(t.dim).child(`${DAYS[n.getDay()]} ${n.getDate()} ${MONTHS[n.getMonth()]}`))
+        : div())
+      .child(dot(this.button(t, "sheet-settings", "settings", "Settings", () => run("app.settings"))));
   }
 
   revealSpace() {
@@ -138,7 +166,9 @@ export default class SheetSide extends View {
               el => el.child(this.railButton(t, "sheet-sidebar-toggle", "sidebar", "Expand sidebar", toggleSidebar)))
             .child(this.railButton(t, "sheet-new-space", "plus", "New space", () => run("space.new")))
         : this.heading(t, this.agentsTitle(t, "Spaces")).mt(1).mx(8)
-            .child(this.button(t, "sheet-new-space", "plus", "New space", () => run("space.new"))))
+            .child(h_flex().gap(2).items_center()
+              .child(this.machineButton(t, false))
+              .child(this.button(t, "sheet-new-space", "plus", "New space", () => run("space.new")))))
       .child(v_flex().id("sheet-spaces").flex_1().min_h(0).px(narrow ? 0 : 8)
         .overflow_y_scrollbar().mode("hover").track_scroll(this.scroll)
         .on_size_change((_size, cx) => {
