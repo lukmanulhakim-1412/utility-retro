@@ -1,6 +1,8 @@
 import { R, framed } from "./style.js";
-// Base64 window, opened from the Tools panel. A switch picks Encode or Decode; the left column is what
-// you type, the right column the result (read-only, selectable). Each column has a Copy button.
+// Base64 dialog, opened from the Tools panel (centered, not draggable; a click outside or Esc closes it).
+// A switch picks Encode or Decode; the left column is what you type, the right column the result
+// (read-only, selectable). Each column has Paste and Copy. Paste in the right column means "this is the
+// other kind": the mode flips and the pasted text becomes the input, so it is converted back.
 // Switching the mode moves the current result into the left column, so encode -> decode round-trips.
 // Nothing is saved and nothing runs outside this window.
 import { View, div, svg } from "gpui-kit";
@@ -8,7 +10,7 @@ import { v_flex, h_flex, Editor, EditorState } from "gpui-base";
 import { props, closeOverlay, theme } from "herdr";
 import { encode, decode } from "./model.js";
 
-export const WINDOW = { mod: "utility-retro-tool-base64", kind: "window", key: "utility-retro-tool-base64", width: 820, height: 540 };
+export const WINDOW = { mod: "utility-retro-tool-base64", kind: "dialog", width: 820, height: 540 };
 
 const PAD = 18, GAP = 12;
 const COLUMN = (WINDOW.width - 2 * PAD - GAP) / 2; // outer width of one column
@@ -19,6 +21,7 @@ export default class Base64Tool extends View {
   init(_props, cx) {
     this.mode = "encode";
     this.error = "";
+    this.notice = "";
     this.copied = null; // "in" | "out" for a moment after Copy
     this.handle = cx.focus_handle();
     this.input = EditorState.new({ language: "text", line_numbers: false, folding: false, soft_wrap: true, value: "" });
@@ -43,6 +46,22 @@ export default class Base64Tool extends View {
     this.update();
     this.input.focus();
     cx.notify();
+  }
+
+  paste(which, cx) {
+    const text = cx.read_from_clipboard();
+    if (text === undefined || text === "") { this.notice = "The clipboard has no text"; this.flash(cx); return; }
+    if (which === "out") this.mode = this.mode === "encode" ? "decode" : "encode";
+    this.input.set_value(text);
+    this.update();
+    this.input.focus();
+    cx.notify();
+  }
+
+  flash(cx) {
+    cx.notify();
+    const n = this.notice;
+    cx.timer.after(2000, cx => { if (this.notice === n) { this.notice = ""; cx.notify(); } });
   }
 
   copy(which, cx) {
@@ -118,8 +137,9 @@ export default class Base64Tool extends View {
         .child(div().text_size(11.5).text_color(t.dim)
           .child(encoding ? "Text → Base64" : "Base64 → Text · standard or URL-safe, padding optional")))
       .child(h_flex().flex_1().min_h(0).items_stretch().gap(GAP)
-        .child(column("in", encoding ? "Text" : "Base64", this.input, [small("b64-clear", "Clear", null, cx => this.clear(cx), "Clear the input")]))
-        .child(column("out", encoding ? "Base64" : "Text", this.output, [])))
-      .child(div().h(16).text_size(11.5).text_color(ERROR).child(this.error));
+        .child(column("in", encoding ? "Text" : "Base64", this.input, [small("b64-clear", "Clear", null, cx => this.clear(cx), "Clear the input"),
+          small("b64-paste-in", "Paste", "paste", cx => this.paste("in", cx), `Paste ${encoding ? "text to encode" : "Base64 to decode"}`)]))
+        .child(column("out", encoding ? "Base64" : "Text", this.output, [small("b64-paste-out", "Paste", "paste", cx => this.paste("out", cx), `Paste ${encoding ? "Base64 to decode" : "text to encode"}`)])))
+      .child(div().h(16).text_size(11.5).text_color(this.error ? ERROR : t.muted).child(this.error || this.notice || ""));
   }
 }

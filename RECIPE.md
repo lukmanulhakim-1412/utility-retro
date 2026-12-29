@@ -110,8 +110,9 @@ When the sidebar is narrower than 160 px it becomes a rail:
       times) and Delete: the first click turns it into "Delete? Click again" for 3 s, the second moves the
       file to the Trash. "+ New" opens an empty note in Edit; closing it empty leaves no file.
   - **Tools**: a list of DevOps tools (icon, name, one line about it); clicking a row opens that tool's
-    window. **Base64** (820×540, centered, draggable, Esc closes): Encode | Decode switch, then two equal
-    columns with a title, a character count and Copy ("✓ Copied" for 1.5 s); the left one also has Clear.
+    dialog. **Base64** (820×540, centered, not draggable; a click outside or Esc closes it): Encode | Decode
+    switch, then two equal columns with a title, a character count, Paste and Copy ("✓ Copied" for 1.5 s);
+    the left one also has Clear. Paste in the right column flips the mode and converts the pasted text.
     The result updates as you type and is read-only. Switching the mode moves the result into the input.
     Bad Base64 turns the result frame red and shows the reason below.
   - **Bookmarks**: a link opens in its chosen browser and profile. The "⋯" button edits or deletes it, and
@@ -209,6 +210,8 @@ When the sidebar is narrower than 160 px it becomes a rail:
   `store.js` (one copy in each of the Todo and Bookmarks mods) writes indented JSON with `writeTextFile`,
   follows hand edits with `watchFolder`, refuses to save over a file that does not parse, and on the first
   load moves the old `localStorage` value (`items` / `data`, a JSON string) into the file, then removes it.
+- **Windows are dialogs**: every window a mod opens uses `openOverlay` kind `dialog` (centered, not
+  draggable, a click outside closes it), never `modal`; save unsaved work in `close()`.
 - **Note dialog, not window**: an overlay of kind `window` moves on any press the mod does not stop, and
   stopping the press on its root breaks drag-selection in a `TextView`. Use kind `dialog`.
 - **New mods and stray blocks**: when Herdr first sees a new mod it may add a block for it at the layout

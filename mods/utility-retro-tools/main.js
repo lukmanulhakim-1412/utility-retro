@@ -1,5 +1,6 @@
 import { R, frameProps } from "./style.js";
-// Tools panel: DevOps tools. Each row opens that tool in its own window (a mod of its own).
+// Tools panel: DevOps tools. Each row opens that tool as a dialog (a mod of its own): centered, not draggable,
+// and a click outside closes it.
 // Add a tool: one entry in TOOLS, its mod folder `utility-retro-tool-<id>`, and its icon here.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -13,7 +14,7 @@ export const TOOLS = [
 export default class Tools extends View {
   open(tool) {
     const mod = `utility-retro-tool-${tool.id}`;
-    openOverlay({ mod, kind: "window", key: mod, ...tool.window, props: {}, ...frameProps() });
+    openOverlay({ mod, kind: "dialog", ...tool.window, props: {}, ...frameProps() });
   }
 
   render() {
