@@ -2466,7 +2466,8 @@ async function kiroQuota(home, stateDir, now) {
     const end = (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
     let child;
     try {
-      child = spawn(program, ['chat', '--no-interactive', '--trust-tools=', '--wrap', 'never', '/usage'],
+      // --v2: Kiro CLI 3 sends /usage to the model in --no-interactive mode; the V2 engine still answers it itself.
+      child = spawn(program, ['chat', '--v2', '--no-interactive', '--trust-tools=', '--wrap', 'never', '/usage'],
         { cwd, env: { ...process.env, NO_COLOR: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     } catch { resolve(null); return; }
     const timer = setTimeout(() => { try { child.kill(); } catch {} end(null); }, KIRO_QUOTA_TIMEOUT);
