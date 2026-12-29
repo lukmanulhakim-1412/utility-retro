@@ -382,8 +382,7 @@ export default class Files extends View {
       { id: "save-to", label: "Save to…", disabled: !has },
       { separator: true },
       { id: "rename", label: "Rename", shortcut: "F2", disabled: !single }, { id: "delete", label: "Delete", shortcut: "⌘⌫", disabled: !has },
-      ...(local ? [{ separator: true }, { id: "reveal", label: "Reveal in Finder", disabled: !single },
-        { id: "nvim", label: "Open in nvim", disabled: !(single && !this.isDir(list[0])) }] : []),
+      ...(local ? [{ separator: true }, { id: "reveal", label: "Reveal in Finder", disabled: !single }] : []),
       { id: "terminal", label: "Open in Terminal", disabled: !(single || !has) },
     ];
     const height = 8 + items.reduce((n, i) => n + (i.separator ? 9 : 28), 0);
@@ -410,14 +409,6 @@ export default class Files extends View {
       case "rename": return this.renameSelected(cx);
       case "delete": return this.deleteSelected(cx);
       case "reveal": return this.go(cx, () => ops.revealInFinder(this.abs(list[0])));
-      case "nvim": {
-        // A terminal beside the focused pane, started in the file's folder. The path is an argument, never part of a shell string.
-        const file = this.abs(list[0]);
-        return void run("terminal.open", {
-          argv: ["/bin/sh", "-c", 'n=$(command -v nvim || echo /opt/homebrew/bin/nvim); exec "$n" "$1"', "sh", file],
-          folder: this.abs(this.parentOf(list[0])), place: "tab",
-        });
-      }
       case "terminal": {
         const folder = list.length === 1 ? (this.isDir(list[0]) ? this.abs(list[0]) : this.abs(this.parentOf(list[0]))) : this.root;
         return void run("tab.new", { folder });
