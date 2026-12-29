@@ -111,8 +111,8 @@ When the sidebar is narrower than 160 px it becomes a rail:
       file to the Trash. "+ New" opens an empty note in Edit; closing it empty leaves no file.
   - **Tools**: a list of DevOps tools (icon, name, one line about it); clicking a row opens that tool's
     dialog. **Base64** (820×540, centered, not draggable; a click outside or Esc closes it): Encode | Decode
-    switch, then two equal columns with a title, a character count, Paste and Copy ("✓ Copied" for 1.5 s);
-    the left one also has Clear. Paste in the right column flips the mode and converts the pasted text.
+    switch, then two equal columns with a title, a character count and Copy ("✓ Copied" for 1.5 s);
+    the left one also has Paste and Clear.
     The result updates as you type and is read-only. Switching the mode moves the result into the input.
     Bad Base64 turns the result frame red and shows the reason below.
   - **Bookmarks**: a link opens in its chosen browser and profile. The "⋯" button edits or deletes it, and
