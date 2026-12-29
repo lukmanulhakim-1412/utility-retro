@@ -15,11 +15,13 @@ const grow = n => (typeof n === "number" && n > 1 ? n + SHADOW : n);
 export const overlay = o => (retro() ? { ...o, frame: "none", width: grow(o.width), height: grow(o.height) } : o);
 
 // The frame around an overlay mod's content (opened with overlay(...)): border, background and the shadow.
+// The content stays in the normal flow (only the shadow layers are absolute), so a popup that sizes itself
+// from its content still gets the content's size; with absolute content it measured 0 and showed nothing.
 export const framed = (t, el) => {
   if (!retro()) return el;
   const half = SHADOW / 2;
-  return div().relative().size_full()
+  return div().relative().size_full().flex().flex_col().pr(SHADOW).pb(SHADOW)
     .child(div().absolute().top(SHADOW).left(SHADOW).right(0).bottom(0).bg(SHADOW_DARK))
     .child(div().absolute().top(half).left(half).right(half).bottom(half).bg(SHADOW_LIGHT))
-    .child(div().absolute().top(0).left(0).right(SHADOW).bottom(SHADOW).bg(t.popover).border_2().border_color(t.border).overflow_hidden().child(el));
+    .child(div().relative().flex_1().min_h(0).flex().flex_col().bg(t.popover).border_2().border_color(t.border).overflow_hidden().child(el));
 };
