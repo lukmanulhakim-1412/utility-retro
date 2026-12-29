@@ -1,34 +1,42 @@
 import { R, frameProps } from "./style.js";
 // Bookmarks panel: links to the sites you use, each opened in a chosen browser and profile.
-// Only this panel writes storage. The form window answers through shared("utility-retro-bookmark.reply").
+// Only this panel writes storage: ~/herdr-utility-retro/bookmarks.json (see store.js).
+// The form window answers through shared("utility-retro-bookmark.reply").
 // Runs /usr/bin/open (exec) with the link as one argument; nothing is joined into a shell string.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, openOverlay, shared, setShared, checking, exec, notify, readTextFile, home } from "herdr";
+import { theme, openOverlay, shared, setShared, exec, notify, readTextFile, home } from "herdr";
+import { JsonFile } from "./store.js";
 import { BROWSERS, buildOpenArgs, buildDirectLaunch, pickProfileDir, parseLocalState, cleanData, defaultData, domainOf, filterTools, saveTool, removeTool, applyCategories, applyProfiles, profileLabel } from "./model.js";
 
-const KEY = "data";
-
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? cleanData(JSON.parse(raw)) : defaultData();
-  } catch { return defaultData(); }
-}
 
 export default class Tools extends View {
   init(_props, cx) {
     this.id = `tools-${Math.random().toString(36).slice(2)}`;
-    this.data = load();
+    this.data = defaultData();
+    this.loaded = false;
+    this.file = new JsonFile("bookmarks.json", "data");
+    const take = (v, err) => {
+      if (err) { notify({ title: "Bookmarks", body: err.message, level: "warning", timeout: 8000 }); return; }
+      // The old localStorage copy held the data as a JSON string.
+      const d = typeof v === "string" ? JSON.parse(v) : v;
+      this.data = d && typeof d === "object" ? cleanData(d) : defaultData();
+    };
+    cx.spawn(async cx => {
+      try { take(await this.file.load()); } catch (e) { take(undefined, e); }
+      this.loaded = true;
+      if (this.file.migrating) this.save();
+      cx.notify();
+    });
+    this.file.follow(cx, take, () => this.closed);
     this.filter = "all";
     this.confirming = null;
     this.replies = new Map();
   }
 
-  save() {
-    if (checking()) return;
-    localStorage.setItem(KEY, JSON.stringify(this.data));
-  }
+  save() { this.file.save(this.data); }
+
+  close() { this.closed = true; this.file.stop(); }
 
   async open(original) {
     let tool = original;
@@ -93,7 +101,7 @@ export default class Tools extends View {
   // The form window leaves its answer in shared state; take it if it is ours.
   takeReply() {
     const r = shared("utility-retro-bookmark.reply");
-    if (!r || r.owner !== this.id) return;
+    if (!this.loaded || !r || r.owner !== this.id) return;
     setShared("utility-retro-bookmark.reply", null);
     if (r.action === "menu") {
       const done = this.replies.get(r.token);

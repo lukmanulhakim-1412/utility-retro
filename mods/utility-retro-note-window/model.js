@@ -1,5 +1,5 @@
 // Notes: pure helpers (no herdr imports) so they can be tested with `node --test`.
-// A note is a Markdown file in ~/Notes named "YYYY-MM-DD Title.md" (the date it was made).
+// A note is a Markdown file in ~/herdr-utility-retro/notes named "YYYY-MM-DD Title.md" (the date it was made).
 // mods/utility-retro-note-window/model.js is an identical copy: keep the two in sync.
 // lines, wordAt, wrap, link and list are adapted from Herdr Power Tools' file-editor
 // (mods/file-editor/edit.js, Copyright 2026 Stefano Ginella, Apache-2.0).

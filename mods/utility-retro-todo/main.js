@@ -1,30 +1,41 @@
 import { R, frameProps } from "./style.js";
 // Todo panel: one global checklist; each item remembers the space it was added in.
-// Only this panel writes storage. The detail window answers through shared("utility-retro-todo.reply").
+// Only this panel writes storage: ~/herdr-utility-retro/todo.json (see store.js).
+// The detail window answers through shared("utility-retro-todo.reply").
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, theme, openOverlay, shared, setShared, checking } from "herdr";
+import { spaces, theme, openOverlay, shared, setShared, notify } from "herdr";
+import { JsonFile } from "./store.js";
 import { formatDeadline, isOverdue, sortTodos, newTodo, cleanList, PRIORITIES } from "./model.js";
 
-const KEY = "items";
 const OVERDUE = "#ef4444";
-
-function load() {
-  try { return cleanList(JSON.parse(localStorage.getItem(KEY) ?? "[]")); } catch { return []; }
-}
 
 export default class Todo extends View {
   init(_props, cx) {
     this.id = `todo-${Math.random().toString(36).slice(2)}`;
-    this.items = load();
+    this.items = [];
+    this.loaded = false;
+    this.file = new JsonFile("todo.json", "items");
+    const take = (v, err) => {
+      if (err) { notify({ title: "Todo", body: err.message, level: "warning", timeout: 8000 }); return; }
+      // The old localStorage copy held the list as a JSON string.
+      const list = typeof v === "string" ? JSON.parse(v) : v;
+      this.items = cleanList(Array.isArray(list) ? list : []);
+    };
+    cx.spawn(async cx => {
+      try { take(await this.file.load()); } catch (e) { take(undefined, e); }
+      this.loaded = true;
+      if (this.file.migrating) this.save();
+      cx.notify();
+    });
+    this.file.follow(cx, take, () => this.closed);
     this.filter = "all";
     this.replies = new Map();
   }
 
-  save() {
-    if (checking()) return;
-    localStorage.setItem(KEY, JSON.stringify(this.items));
-  }
+  save() { this.file.save(this.items); }
+
+  close() { this.closed = true; this.file.stop(); }
 
   activeSpace() {
     const s = spaces().find(s => s.active);
@@ -54,7 +65,7 @@ export default class Todo extends View {
   // The detail window leaves its answer in shared state; take it if it is ours.
   takeReply() {
     const r = shared("utility-retro-todo.reply");
-    if (!r || r.owner !== this.id) return;
+    if (!this.loaded || !r || r.owner !== this.id) return;
     setShared("utility-retro-todo.reply", null);
     if (r.action === "delete") {
       this.items = this.items.filter(t => t.id !== r.id);

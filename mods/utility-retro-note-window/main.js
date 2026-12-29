@@ -1,6 +1,6 @@
 import { R, retro } from "./style.js";
 // One note in a centered dialog (not draggable; a click outside closes it, and close() saves): Preview (rendered Markdown) or Edit (title, toolbar, editor).
-// Props: { path } for a note in ~/Notes, or { new: true, dir } for a new one (made on first save).
+// Props: { path } for a note in ~/herdr-utility-retro/notes, or { new: true, dir } for a new one (made on first save).
 // Saves itself a second after the last change, and on Save, Cmd+S, Preview and close.
 // Keys (keys.json "mod:utility-retro-note-window"): bold, italic, link, toggle, save.
 import { View, div, svg } from "gpui-kit";
@@ -24,7 +24,7 @@ export default class NoteWindow extends View {
   init(_props, cx) {
     const p = props() ?? {};
     this.path = p.path ?? null;
-    this.dir = p.dir ?? (this.path ? dirName(this.path) : `${home()}/Notes`);
+    this.dir = p.dir ?? (this.path ? dirName(this.path) : `${home()}/herdr-utility-retro/notes`);
     this.mode = this.path ? "preview" : "edit";
     this.saved = { title: "", text: "" }; // what is on disk
     this.created = null;

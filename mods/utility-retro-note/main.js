@@ -1,7 +1,7 @@
 import { R, frameProps } from "./style.js";
-// Notes panel: the Markdown files in ~/Notes, newest edit first, with a search box.
+// Notes panel: the Markdown files in ~/herdr-utility-retro/notes, newest edit first, with a search box.
 // A click opens the note window (utility-retro-note-window); "+ New" opens it empty.
-// The window writes the files; this panel only reads them and follows ~/Notes with watchFolder.
+// The window writes the files; this panel only reads them and follows ~/herdr-utility-retro/notes with watchFolder.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { theme, openOverlay, exec, home, readTextFile, watchFolder, checking } from "herdr";
@@ -11,7 +11,7 @@ export const WINDOW = { mod: "utility-retro-note-window", kind: "dialog", key: "
 
 export default class Notes extends View {
   init(_props, cx) {
-    this.dir = `${home()}/Notes`;
+    this.dir = `${home()}/herdr-utility-retro/notes`;
     this.notes = [];
     this.texts = new Map(); // path -> { edited, text }
     this.loaded = false;
@@ -43,7 +43,7 @@ export default class Notes extends View {
       if (!checking()) await exec("/bin/mkdir", ["-p", this.dir]);
       const r = await exec("/usr/bin/find", [this.dir, "-maxdepth", "1", "-type", "f", "-name", "*.md",
         "-exec", "/usr/bin/stat", "-f", "%B\t%m\t%N", "{}", "+"], { timeout: 10000 });
-      if (r.code !== 0) throw new Error((r.stderr || "Could not read ~/Notes").trim());
+      if (r.code !== 0) throw new Error((r.stderr || "Could not read ~/herdr-utility-retro/notes").trim());
       const notes = sortNotes(parseStat(r.stdout));
       // Read only what changed since the last look.
       await Promise.all(notes.map(async n => {

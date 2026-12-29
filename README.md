@@ -43,7 +43,7 @@ two-step shadows instead of blur.
 | **Files panel** | Material file icons, multi-select (shift, cmd), rename, new file/folder, copy/cut/paste, drag and drop, delete with confirm, copy path. Double-click opens a file in the editor. |
 | **Git panel** | Status, stage and unstage, commit, push and pull, branches, history graph, diffs. It can write a commit message with Claude, Codex, Copilot or Kiro when you click the sparkle. |
 | **Todo panel** | One list for all spaces: deadlines (picked with day/month/year/hour/minute dropdowns), priority (low/medium/high), notes. Overdue items turn red. |
-| **Notes panel** | Markdown notes in `~/Notes` (one `YYYY-MM-DD Title.md` file each), newest edit first, with search. A note opens in an 880×700 dialog in Preview (click outside saves and closes it); Edit has a toolbar (H1, H2, bold, italic, strikethrough, code, code block, link, lists, checklist, quote). Saves a second after you stop typing, plus Save. Delete takes two clicks and moves the file to the Trash. |
+| **Notes panel** | Markdown notes in `~/herdr-utility-retro/notes` (one `YYYY-MM-DD Title.md` file each), newest edit first, with search. A note opens in an 880×700 dialog in Preview (click outside saves and closes it); Edit has a toolbar (H1, H2, bold, italic, strikethrough, code, code block, link, lists, checklist, quote). Saves a second after you stop typing, plus Save. Delete takes two clicks and moves the file to the Trash. |
 | **Tools panel** | A place for DevOps tools (wrench icon). Empty for now. |
 | **Bookmarks panel** | Links to the sites you use, in categories, each opened in a chosen browser and profile (Brave, Chrome, Arc, Safari, Firefox or the default). |
 | **Editor** | Opens beside the terminal when you double-click a file or cmd-click a path in terminal output. Edits text with syntax colors, previews Markdown, CSV, SVG, HTML, images and PDFs. |
@@ -198,13 +198,30 @@ None of the mods send data anywhere by themselves. Programs they start:
 |---|---|---|
 | `utility-retro-files` | `cp`, `mv`, `rm`, `osascript` (Trash, Finder clipboard, folder picker), `rsync` and `ssh` to your Herdr machines | only `ssh` to machines you added to Herdr |
 | `utility-retro-tabs` | `osascript` for notifications | no |
-| `utility-retro-bookmark` | `open`, `pgrep` and the chosen browser's own binary to open a link; reads Chrome's and Brave's `Local State` file for profile names | no (the browser opens the link) |
+| `utility-retro-bookmark` | `mkdir` for its data folder; `open`, `pgrep` and the chosen browser's own binary to open a link; reads Chrome's and Brave's `Local State` file for profile names | no (the browser opens the link) |
 | `utility-retro-side`, `-menu`, `-new-menu`, `-worktree`, `-machine-add` | `hc`, `git`, `ssh` through Herdr, as Herdr's own mods do | to your machines only |
 | `agent-usage` | `node` with its own `collect.mjs`, which reads the agents' local session files; `kiro-cli chat --no-interactive /usage` at most every 10 minutes | the agent CLIs talk to their own services |
 | `file-editor` | `sh`, `git`, `find`; `pdfinfo`/`pdftoppm`, `soffice`, `python3`, `sips` for previews, in its own cache folder | no |
 | `git-panel`, `git-diff` | `git`; `gh`/`glab` when you open pull requests; `claude`/`codex`/`copilot`/`kiro-cli` only when you ask for a commit message (they get the staged diff) | `git push`/`pull`/`fetch` and those CLIs |
-| `utility-retro-note`, `-note-window` | `mkdir`, `find` and `stat` in `~/Notes`, `mv` to rename a note, `osascript` to move one to the Trash, `open` for links you click | no |
-| `utility-retro-clock`, `-todo`, `-tools`, `-sheet-pane`, `-toast` | nothing | no |
+| `utility-retro-note`, `-note-window` | `mkdir`, `find` and `stat` in `~/herdr-utility-retro/notes`, `mv` to rename a note, `osascript` to move one to the Trash, `open` for links you click | no |
+| `utility-retro-todo` | `mkdir` for its data folder | no |
+| `utility-retro-clock`, `-tools`, `-sheet-pane`, `-toast` | nothing | no |
+
+## Your data
+
+Everything the panels save is in one folder, `~/herdr-utility-retro/`:
+
+```
+~/herdr-utility-retro/
+├── todo.json        Todo list
+├── bookmarks.json   Bookmarks, categories and browser profiles
+└── notes/           one Markdown file per note, "YYYY-MM-DD Title.md"
+```
+
+The JSON files are indented and safe to edit by hand; an open panel reloads within a second. If a
+file stops being valid JSON, the panel warns and does not save until it is fixed. Back up or sync
+this folder to keep your data. Data saved by an earlier version (Herdr's `localStorage` and
+`~/Notes`) is moved here the first time the panel opens; notes in `~/Notes` must be moved by hand.
 
 ## Limits
 
@@ -262,7 +279,7 @@ cd utility-retro && ./uninstall.sh
 - Removes only the files `install.sh` added, and puts back anything it replaced.
 - Removes only the keys and settings it added.
 
-Saved data (your todos and bookmarks in `~/.config/herdr-app/data/`, your notes in `~/Notes`) stays.
+Saved data in `~/herdr-utility-retro/` stays.
 
 Removing it by hand: delete `layouts/utility-retro.*`, `themes/utility-retro.json`, the `mods/` folders
 listed in `manifest.txt`, and this repo's keys from `keys.json`.

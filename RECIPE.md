@@ -100,7 +100,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
     - Items are ordered by deadline, then the ones without a deadline, then done items. Overdue items
       are red.
   - **Notes**:
-    - The panel lists `~/Notes/*.md` newest edit first (title, first line, "2m ago") under a search box.
+    - The panel lists `~/herdr-utility-retro/notes/*.md` newest edit first (title, first line, "2m ago") under a search box.
     - Clicking a note opens an 880×700 dialog in the middle (the app dims; a click outside saves and closes it). It starts in
       Preview (rendered Markdown, http(s) links open in the browser). Preview/Edit toggle, Save and ✕ sit
       top right; Edit adds a title field, a toolbar of 12 buttons and a Markdown editor.
@@ -200,8 +200,10 @@ When the sidebar is narrower than 160 px it becomes a rail:
     `~/.local/state/herdr-usage/kiro-check` and deletes the empty session it leaves.
 - **Third-party copies**: `agent-usage`, `file-editor`, `git-panel` and `git-diff` are modified copies of
   Herdr Power Tools. An upstream update copied over them drops the Kiro support and the square corners.
-- **Saved data**: todos and bookmarks are stored with `localStorage` in `data/utility-retro-todo/` and
-  `data/utility-retro-bookmark/`. Herdr owns `data/`, so don't edit it.
+- **Saved data**: everything lives in `~/herdr-utility-retro/` (`todo.json`, `bookmarks.json`, `notes/`).
+  `store.js` (one copy in each of the Todo and Bookmarks mods) writes indented JSON with `writeTextFile`,
+  follows hand edits with `watchFolder`, refuses to save over a file that does not parse, and on the first
+  load moves the old `localStorage` value (`items` / `data`, a JSON string) into the file, then removes it.
 - **Note dialog, not window**: an overlay of kind `window` moves on any press the mod does not stop, and
   stopping the press on its root breaks drag-selection in a `TextView`. Use kind `dialog`.
 - **New mods and stray blocks**: when Herdr first sees a new mod it may add a block for it at the layout
@@ -227,7 +229,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
   - F2 renames it.
   - cmd-backspace asks, then moves it to the Trash.
 - A todo added with "+" is due today 23:59 and survives a restart.
-- "+ New" in Notes, a title and some text make `~/Notes/<today> <title>.md` within a second; it opens in
+- "+ New" in Notes, a title and some text make `~/herdr-utility-retro/notes/<today> <title>.md` within a second; it opens in
   Preview next time, and Delete clicked twice moves it to the Trash.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.
