@@ -204,7 +204,7 @@ None of the mods send data anywhere by themselves. Programs they start:
 | `file-editor` | `sh`, `git`, `find`; `pdfinfo`/`pdftoppm`, `soffice`, `python3`, `sips` for previews, in its own cache folder | no |
 | `git-panel`, `git-diff` | `git`; `gh`/`glab` when you open pull requests; `claude`/`codex`/`copilot`/`kiro-cli` only when you ask for a commit message (they get the staged diff) | `git push`/`pull`/`fetch` and those CLIs |
 | `utility-retro-note`, `-note-window` | `mkdir`, `find` and `stat` in `~/Notes`, `mv` to rename a note, `osascript` to move one to the Trash, `open` for links you click | no |
-| `utility-retro-clock`, `-todo`, `-sheet-pane`, `-toast` | nothing | no |
+| `utility-retro-clock`, `-todo`, `-tools`, `-sheet-pane`, `-toast` | nothing | no |
 
 ## Limits
 

@@ -128,7 +128,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
       `sidebar-footer`.
     - `work` (`column`): `tabs`, `work-body` › `sheet` › `main-card` (tab block `main` and the
       shadow rows/columns `main-card-*`), and `panel` (hidden) › `panel-top` › `panel-body` (stack
-      of `files`, `changes`, `todo`, `bookmark`, `note`) plus `panel-*` shadow nodes.
+      of `files`, `changes`, `todo`, `bookmark`, `note`, `tools`) plus `panel-*` shadow nodes.
   - Root fields: `"theme": "utility-retro"`, `"titlebar": "none"`, `"traffic_lights": [12, 16]`,
     `"terminal_menu": "utility-retro-menu"`, `"toast": "utility-retro-toast"`,
     `"link_handlers": ["editor-links"]`, `"preview": "layouts/utility-retro.svg"`.
