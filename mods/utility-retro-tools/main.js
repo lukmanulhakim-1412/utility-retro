@@ -13,6 +13,8 @@ export const TOOLS = [
     window: { width: 0.9, height: 0.92 } },
   { id: "text-analyzer", name: "Text Analyzer & Utilities", about: "Convert case and line breaks, sort lines, count text", icon: "mods/utility-retro-tools/text-analyzer.svg",
     window: { width: 0.8, height: 0.92 } },
+  { id: "password", name: "Password Generator", about: "Random passwords, 8 to 30 characters", icon: "mods/utility-retro-tools/password.svg",
+    window: { width: 560, height: 470 } },
 ];
 
 export default class Tools extends View {

@@ -135,6 +135,16 @@ When the sidebar is narrower than 160 px it becomes a rail:
     text puts the text from before the first button beside the result; typing makes the current text the new
     original. Save uses `osascript` `choose file name`, then `writeTextFile`. Sorting is natural
     (`item9` before `item10`) and written by hand, since Herdr's QuickJS may have no `Intl`.
+    **Password Generator** (560 × 470 px): the password in JetBrains Mono 17 in a 54 px box with a
+    regenerate button and a 92 px accent Copy button ("Copied" with a check for 1.5 s); under it a 4-step
+    strength bar (weak < 50 bits red, fair < 80 orange, strong < 110 and very strong green) with
+    "N characters · about N bits". Then a bordered list of 42 px rows: Length (a 76 px button, default 16,
+    that opens a 6-column grid of 8–30), Lowercase, Uppercase, Digits, Special (square switches; the whole
+    row toggles) and Exclude (a text field, default `il1Lo0O`, plus a switch; typing turns it on). Special
+    is `!@#$%^&*()-_=+[]{};:,.<>?/~|` (no quotes, backslash, backtick or space). Every change makes a new
+    password with one character from each set still non-empty, then a Fisher–Yates shuffle; indexes use
+    `crypto.getRandomValues` with rejection sampling (`model.js`), never `Math.random`. All sets off, or
+    every character excluded, shows the reason in red instead of a password.
     The result updates as you type and is read-only. Switching the mode moves the result into the input.
     Bad Base64 turns the result frame red and shows the reason below.
   - **Bookmarks**: a link opens in its chosen browser and profile. The "⋯" button edits or deletes it, and
@@ -270,6 +280,8 @@ When the sidebar is narrower than 160 px it becomes a rail:
 - Tools > Text Comparer: `port: 8080` vs `port: 9090` shows one changed row with only `8080`/`9090` marked.
 - Tools > Text Analyzer: pasting `userName getHTTPResponse` with CRLF line breaks selects CRLF; snake_case gives `user_name_get_http_response`; Copy puts `
 ` between lines.
+- Tools > Password Generator: length 24 with Special off and Exclude on gives 24 characters from a pool of 55,
+  none of `il1Lo0O`; Copy puts exactly that on the clipboard.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.
 - Clock on Small hides the LCD block and shows "hh:mm AM  Wed 30 Dec" in the footer; Off shows only the gear.
