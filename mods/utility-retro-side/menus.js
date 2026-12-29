@@ -1,4 +1,4 @@
-import { R } from "./style.js";
+import { R, iconPath } from "./style.js";
 import { personal } from "./personal.js";
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
@@ -53,7 +53,7 @@ export function formatShortcut(keys, mac) {
 }
 
 export function icon(name, size) {
-  return svg(`mods/workspace-chrome/${name}.svg`).size(size).flex_none();
+  return svg(iconPath(`${name}`)).size(size).flex_none();
 }
 
 export class SidebarMenu {

@@ -1,4 +1,4 @@
-import { R } from "./style.js";
+import { R, iconPath } from "./style.js";
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";
@@ -77,7 +77,7 @@ export function mark(t, status, compact = false) {
   if (status === "blocked") return h_flex().h(18).px(compact ? 4 : 6).flex_none().items_center().justify_center().rounded(R(5))
     .bg(tone(t, "blocked") + "33").text_color(tone(t, "blocked")).text_size(10.5).font_semibold().child(compact ? "!" : "Needs you");
   const slot = h_flex().w(14).flex_none().items_center().justify_center();
-  if (status === "working") return slot.child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900));
+  if (status === "working") return slot.child(svg(iconPath("spinner")).size(12).text_color(t.working).spin(900));
   const dot = div().size(7).rounded(R(999));
   if (status === "idle") return slot.child(dot.border(1.5).border_color(t.idle ?? t.dim));
   return status === "done" ? slot.child(dot.bg(t.done)) : slot;
@@ -238,7 +238,7 @@ export class AgentList {
         .when(!forced, btn => btn.h(18).px(3).rounded(R(4)).cursor_pointer()
           .hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(toggle).tooltip(folded ? "Show helpers" : "Hide helpers"))
-        .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11))
+        .child(svg(iconPath(`chevron-${folded ? "right" : "down"}`)).size(11))
         .when(folded, btn => btn.child(String(members.length)))))
       .child(div().flex_none().text_size(11.5).text_color(tone(t, state) && !a.focused ? tone(t, state) : t.dim).child(duration))
       .child(mark(t, state, true));
@@ -386,7 +386,7 @@ export class AgentList {
         })
         .child(div().flex_1())
         .when(!open && !byPriority && top && top !== "idle", el => el.child(mark(t, top, true)))
-        .when(!open || idle, el => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(13).text_color(t.dim)));
+        .when(!open || idle, el => el.child(svg(iconPath(`chevron-${open ? "down" : "right"}`)).size(13).text_color(t.dim)));
       const choices = helperChoices();
       return [header, ...(open ? members.flatMap(({ agent: a }) => {
         const kids = helpers.get(a.address);
