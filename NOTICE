@@ -10,7 +10,7 @@ Herdr (https://herdr.dev), Apache License, Version 2.0
   Modified copies of Herdr's own mods (version 0.1.21):
   - mods/utility-retro-side          from `sheet-side`: spaces and agents in one tree, tree lines,
                                       agent rows tinted by state, folded rail buttons, clock-friendly footer.
-  - mods/utility-retro-tabs          from `sheet-tabs`: Todo and Tools panel buttons, icon-only panel
+  - mods/utility-retro-tabs          from `sheet-tabs`: Todo, Bookmarks and Notes panel buttons, icon-only panel
                                       buttons, square close/new buttons, hard shadow on the active tab,
                                       macOS notifications when an agent finishes or needs input.
   - mods/utility-retro-sheet-pane    from `sheet-pane` (pane header).

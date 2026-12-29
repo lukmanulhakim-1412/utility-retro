@@ -140,7 +140,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
     - `spaces.js` draws them into the space rows.
     - `tone()`/`lit()` tint rows by state.
     - It calls `setAgentOrder` with the shown order.
-  - `utility-retro-tabs` is a copy of `sheet-tabs`. It adds the Todo and Tools buttons, the icon-only
+  - `utility-retro-tabs` is a copy of `sheet-tabs`. It adds the Todo, Bookmarks and Notes buttons, the icon-only
     panel buttons, and `watchAgents()` (a 2 s timer) for notifications.
   - `utility-retro-sheet-pane` is the pane header.
   - `utility-retro-files`, `-files-menu` and `-files-dialog` are the Files panel (`ops.js` runs
@@ -172,7 +172,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
   for which mod runs what.
 - **Art**:
   - Material Icon Theme SVGs in `utility-retro-files/mi/`, drawn with `image()` so they keep their colors.
-  - Single-color icons drawn with `svg()`: Todo, Tools and the Gemini button.
+  - Single-color icons drawn with `svg()`: Todo, Bookmarks and the Gemini button.
   - Kiro is a purple ghost (`#a476ff`).
 
 ## Watch out
@@ -220,7 +220,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
   sidebar folds to a rail.
 - The usage widget shows a row for each installed agent CLI that has a plan (with `node` installed).
   `cmd-shift-u` opens the dashboard.
-- Clicking Files, Changes, Todo and Tools in the tab bar opens each panel on the shadowed side card.
+- Clicking Files, Changes, Todo, Bookmarks and Notes in the tab bar opens each panel on the shadowed side card.
   Clicking again closes it.
 - In Files:
   - Double-clicking a file opens it in the editor beside the terminal.
