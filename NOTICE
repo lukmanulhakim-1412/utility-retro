@@ -1,0 +1,45 @@
+Utility Retro
+Copyright 2026 Lukmanul Hakim
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository includes files from other projects. Each folder named below also
+has its own NOTICE file that says where it came from and what was changed.
+
+Herdr (https://herdr.dev), Apache License, Version 2.0
+  Modified copies of Herdr's own mods (version 0.1.21):
+  - mods/utility-retro-side          from `sheet-side`: spaces and agents in one tree, tree lines,
+                                      agent rows tinted by state, folded rail buttons, clock-friendly footer.
+  - mods/utility-retro-tabs          from `sheet-tabs`: Todo and Tools panel buttons, icon-only panel
+                                      buttons, square close/new buttons, hard shadow on the active tab,
+                                      macOS notifications when an agent finishes or needs input.
+  - mods/utility-retro-sheet-pane    from `sheet-pane` (pane header).
+  - mods/utility-retro-files         from `files`: file icons, selection, shortcuts, right-click menu,
+                                      drag and drop, Finder clipboard, copy between machines.
+  - mods/utility-retro-menu          from `menu` (terminal right-click menu).
+  - mods/utility-retro-new-menu      from `new-menu`.
+  - mods/utility-retro-toast         from `toast`.
+  - mods/utility-retro-worktree      from `worktree`.
+  - mods/utility-retro-machine-add   from `machine-add`.
+  All of them are renamed and drawn with square corners for the Retro look.
+  layouts/utility-retro.json started as a clone of a Herdr layout (version 0.1.21) and was
+  rebuilt since.
+
+Herdr Power Tools (https://github.com/stefanoginella/herdr-powertools)
+  Copyright 2026 Stefano Ginella, Apache License, Version 2.0
+  - mods/agent-usage   modified: Kiro added as an agent, 10-minute checks, square corners.
+  - mods/file-editor   modified: square corners.
+  - mods/editor-links  unmodified.
+  - mods/git-panel     modified: Kiro CLI commit-message writer, square corners.
+  - mods/git-diff      modified: square corners.
+  Herdr Power Tools itself includes files derived from Herdr (Apache License, Version 2.0).
+
+Material Icon Theme (https://github.com/material-extensions/vscode-material-icon-theme)
+  Copyright (c) 2025 Material Extensions, MIT License
+  - mods/utility-retro-files/mi/*.svg are unmodified copies of its icons, and
+    mods/utility-retro-files/icon-map.js is generated from its manifest.
+    The license is in mods/utility-retro-files/mi/LICENSE-material-icon-theme.txt.
+
+Space Mono (https://github.com/google/fonts/tree/main/ofl/spacemono)
+  Copyright 2016 The Space Mono Project Authors, SIL Open Font License, Version 1.1
+  - fonts/SpaceMono-Regular.ttf, fonts/SpaceMono-Bold.ttf, license in fonts/OFL.txt.

@@ -1,0 +1,5 @@
+This mod is a copy of `git-panel` from Herdr Power Tools,
+https://github.com/stefanoginella/herdr-powertools, Copyright 2026 Stefano Ginella,
+licensed under the Apache License, Version 2.0 (see LICENSE at the repo root).
+Modified: Kiro CLI as a commit-message writer (writer-kiro.js, kiro-cli.svg), every writer listed
+even when missing, square corners (style.js).

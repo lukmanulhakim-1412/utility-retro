@@ -1,0 +1,9 @@
+.DS_Store
+*.bak*
+*.pre*
+*.error
+*.tmp
+__pycache__/
+node_modules/
+gpui-kit.d.ts
+jsconfig.json

@@ -1,0 +1,31 @@
+# Files and folders this repo installs into the Herdr home (~/.config/herdr-app).
+# sync.sh copies them from a live setup, install.sh copies them in, uninstall.sh removes them.
+# One path per line, relative to the Herdr home. Folders end with a slash.
+layouts/utility-retro.json
+layouts/utility-retro.svg
+themes/utility-retro.json
+fonts/SpaceMono-Regular.ttf
+fonts/SpaceMono-Bold.ttf
+fonts/OFL.txt
+mods/utility-retro-side/
+mods/utility-retro-tabs/
+mods/utility-retro-sheet-pane/
+mods/utility-retro-files/
+mods/utility-retro-files-menu/
+mods/utility-retro-files-dialog/
+mods/utility-retro-menu/
+mods/utility-retro-new-menu/
+mods/utility-retro-toast/
+mods/utility-retro-worktree/
+mods/utility-retro-machine-add/
+mods/utility-retro-todo/
+mods/utility-retro-todo-detail/
+mods/utility-retro-tools/
+mods/utility-retro-tools-form/
+mods/utility-retro-tools-menu/
+mods/utility-retro-clock/
+mods/agent-usage/
+mods/file-editor/
+mods/editor-links/
+mods/git-panel/
+mods/git-diff/

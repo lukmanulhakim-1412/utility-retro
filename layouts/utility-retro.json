@@ -1,0 +1,557 @@
+{
+  "id": "root",
+  "options": {
+    "sidebar_button": {
+      "kind": "choice",
+      "label": "Sidebar button",
+      "description": "What clicking the sidebar button does.",
+      "default": "rail",
+      "choices": [
+        {
+          "value": "rail",
+          "label": "Fold to rail"
+        },
+        {
+          "value": "hide",
+          "label": "Hide"
+        }
+      ]
+    },
+    "space_marks": {
+      "kind": "choice",
+      "label": "Space marks",
+      "description": "How spaces are marked in the sidebar.",
+      "default": "color",
+      "choices": [
+        {
+          "value": "color",
+          "label": "Color"
+        },
+        {
+          "value": "letter",
+          "label": "Letter"
+        }
+      ]
+    },
+    "helpers": {
+      "kind": "choice",
+      "label": "Helpers",
+      "description": "How an agent's helpers start in the agents list. Your own folds are kept.",
+      "default": "show",
+      "choices": [
+        {
+          "value": "show",
+          "label": "Show"
+        },
+        {
+          "value": "folded",
+          "label": "Folded"
+        }
+      ]
+    },
+    "retro_corners": {
+      "kind": "switch",
+      "label": "Square corners",
+      "default": true
+    }
+  },
+  "type": "row",
+  "children": [
+    {
+      "id": "sidebar",
+      "type": "column",
+      "children": [
+        {
+          "id": "sidebar-top",
+          "type": "block",
+          "content": {
+            "mod": "utility-retro-side",
+            "props": {
+              "part": "top"
+            }
+          },
+          "size": {
+            "px": 46
+          },
+          "window_drag": true
+        },
+        {
+          "id": "sidebar-lists",
+          "type": "column",
+          "children": [
+            {
+              "id": "spaces",
+              "type": "block",
+              "content": {
+                "mod": "utility-retro-side",
+                "props": {
+                  "part": "spaces"
+                }
+              },
+              "size": {
+                "weight": 1
+              },
+              "min": 90
+            }
+          ],
+          "divider": {
+            "width": 1,
+            "color": "border",
+            "hover": "accent",
+            "active": "accent"
+          }
+        },
+        {
+          "id": "clock",
+          "type": "block",
+          "content": {
+            "mod": "utility-retro-clock"
+          },
+          "size": {
+            "px": 76
+          }
+        },
+        {
+          "id": "usage-side",
+          "type": "block",
+          "content": {
+            "mod": "agent-usage",
+            "props": {
+              "role": "side"
+            }
+          },
+          "size": {
+            "px": 62
+          },
+          "min": 40,
+          "max": 200
+        },
+        {
+          "id": "sidebar-footer",
+          "type": "block",
+          "content": {
+            "mod": "utility-retro-side",
+            "props": {
+              "part": "foot"
+            }
+          },
+          "size": {
+            "px": 32
+          }
+        }
+      ],
+      "size": {
+        "px": 268
+      },
+      "min": 44,
+      "max": 480,
+      "resizable": false
+    },
+    {
+      "id": "work",
+      "type": "column",
+      "children": [
+        {
+          "id": "tabs",
+          "type": "block",
+          "content": {
+            "mod": "utility-retro-tabs"
+          },
+          "size": {
+            "px": 46
+          },
+          "window_drag": true
+        },
+        {
+          "id": "work-body",
+          "type": "row",
+          "children": [
+            {
+              "id": "sheet-left-margin",
+              "type": "row",
+              "children": [],
+              "size": {
+                "px": 12
+              }
+            },
+            {
+              "id": "sheet",
+              "type": "row",
+              "children": [
+                {
+                  "id": "main-card",
+                  "type": "column",
+                  "children": [
+                    {
+                      "id": "main-card-top",
+                      "type": "row",
+                      "children": [
+                        {
+                          "id": "main",
+                          "type": "block",
+                          "content": {
+                            "tab": "active",
+                            "pane": {
+                              "header": {
+                                "content": {
+                                  "mod": "utility-retro-sheet-pane"
+                                },
+                                "height": 32,
+                                "program_background": true
+                              },
+                              "background": "background",
+                              "border": {
+                                "width": 2,
+                                "color": "border"
+                              },
+                              "focus": {
+                                "width": 2,
+                                "color": "accent"
+                              },
+                              "focus_lone": false,
+                              "veil": 0.30000001192092896,
+                              "gap": 2,
+                              "lone": true
+                            }
+                          },
+                          "background": "border"
+                        },
+                        {
+                          "id": "main-card-c",
+                          "type": "column",
+                          "children": [
+                            {
+                              "id": "main-card-c0",
+                              "type": "row",
+                              "children": [],
+                              "size": {
+                                "px": 3
+                              }
+                            },
+                            {
+                              "id": "main-card-c1",
+                              "type": "row",
+                              "children": [],
+                              "background": "#a8b520"
+                            }
+                          ],
+                          "size": {
+                            "px": 3
+                          },
+                          "resizable": false
+                        },
+                        {
+                          "id": "main-card-d",
+                          "type": "column",
+                          "children": [
+                            {
+                              "id": "main-card-d0",
+                              "type": "row",
+                              "children": [],
+                              "size": {
+                                "px": 6
+                              }
+                            },
+                            {
+                              "id": "main-card-d1",
+                              "type": "row",
+                              "children": [],
+                              "background": "#5c6412"
+                            }
+                          ],
+                          "size": {
+                            "px": 3
+                          },
+                          "resizable": false
+                        }
+                      ],
+                      "resizable": false
+                    },
+                    {
+                      "id": "main-card-r1",
+                      "type": "row",
+                      "children": [
+                        {
+                          "id": "main-card-r1a",
+                          "type": "row",
+                          "children": [],
+                          "size": {
+                            "px": 3
+                          }
+                        },
+                        {
+                          "id": "main-card-r1b",
+                          "type": "row",
+                          "children": [],
+                          "background": "#a8b520"
+                        },
+                        {
+                          "id": "main-card-r1c",
+                          "type": "row",
+                          "children": [],
+                          "size": {
+                            "px": 3
+                          },
+                          "background": "#5c6412"
+                        }
+                      ],
+                      "size": {
+                        "px": 3
+                      },
+                      "resizable": false
+                    },
+                    {
+                      "id": "main-card-r2",
+                      "type": "row",
+                      "children": [
+                        {
+                          "id": "main-card-r2a",
+                          "type": "row",
+                          "children": [],
+                          "size": {
+                            "px": 6
+                          }
+                        },
+                        {
+                          "id": "main-card-r2b",
+                          "type": "row",
+                          "children": [],
+                          "background": "#5c6412"
+                        }
+                      ],
+                      "size": {
+                        "px": 3
+                      },
+                      "resizable": false
+                    }
+                  ],
+                  "resizable": false
+                },
+                {
+                  "id": "panel",
+                  "type": "column",
+                  "children": [
+                    {
+                      "id": "panel-top",
+                      "type": "row",
+                      "children": [
+                        {
+                          "id": "panel-body",
+                          "type": "stack",
+                          "children": [
+                            {
+                              "id": "files",
+                              "type": "block",
+                              "content": {
+                                "mod": "utility-retro-files",
+                                "props": {
+                                  "bare": true
+                                }
+                              }
+                            },
+                            {
+                              "id": "changes",
+                              "type": "block",
+                              "content": {
+                                "mod": "git-panel",
+                                "props": {
+                                  "bare": true
+                                }
+                              }
+                            },
+                            {
+                              "id": "todo",
+                              "type": "block",
+                              "content": {
+                                "mod": "utility-retro-todo",
+                                "props": {
+                                  "bare": true
+                                }
+                              }
+                            },
+                            {
+                              "id": "tools",
+                              "type": "block",
+                              "content": {
+                                "mod": "utility-retro-tools",
+                                "props": {
+                                  "bare": true
+                                }
+                              }
+                            }
+                          ],
+                          "active": "files",
+                          "background": "background",
+                          "border": {
+                            "width": 2,
+                            "color": "border"
+                          }
+                        },
+                        {
+                          "id": "panel-c",
+                          "type": "column",
+                          "children": [
+                            {
+                              "id": "panel-c0",
+                              "type": "row",
+                              "children": [],
+                              "size": {
+                                "px": 3
+                              }
+                            },
+                            {
+                              "id": "panel-c1",
+                              "type": "row",
+                              "children": [],
+                              "background": "#a8b520"
+                            }
+                          ],
+                          "size": {
+                            "px": 3
+                          },
+                          "resizable": false
+                        },
+                        {
+                          "id": "panel-d",
+                          "type": "column",
+                          "children": [
+                            {
+                              "id": "panel-d0",
+                              "type": "row",
+                              "children": [],
+                              "size": {
+                                "px": 6
+                              }
+                            },
+                            {
+                              "id": "panel-d1",
+                              "type": "row",
+                              "children": [],
+                              "background": "#5c6412"
+                            }
+                          ],
+                          "size": {
+                            "px": 3
+                          },
+                          "resizable": false
+                        }
+                      ],
+                      "resizable": false
+                    },
+                    {
+                      "id": "panel-r1",
+                      "type": "row",
+                      "children": [
+                        {
+                          "id": "panel-r1a",
+                          "type": "row",
+                          "children": [],
+                          "size": {
+                            "px": 3
+                          }
+                        },
+                        {
+                          "id": "panel-r1b",
+                          "type": "row",
+                          "children": [],
+                          "background": "#a8b520"
+                        },
+                        {
+                          "id": "panel-r1c",
+                          "type": "row",
+                          "children": [],
+                          "size": {
+                            "px": 3
+                          },
+                          "background": "#5c6412"
+                        }
+                      ],
+                      "size": {
+                        "px": 3
+                      },
+                      "resizable": false
+                    },
+                    {
+                      "id": "panel-r2",
+                      "type": "row",
+                      "children": [
+                        {
+                          "id": "panel-r2a",
+                          "type": "row",
+                          "children": [],
+                          "size": {
+                            "px": 6
+                          }
+                        },
+                        {
+                          "id": "panel-r2b",
+                          "type": "row",
+                          "children": [],
+                          "background": "#5c6412"
+                        }
+                      ],
+                      "size": {
+                        "px": 3
+                      },
+                      "resizable": false
+                    }
+                  ],
+                  "size": {
+                    "px": 374
+                  },
+                  "min": 280,
+                  "max": 900,
+                  "hidden": true,
+                  "resizable": false
+                }
+              ],
+              "background": "chrome",
+              "gap": 8
+            },
+            {
+              "id": "sheet-right-margin",
+              "type": "row",
+              "children": [],
+              "size": {
+                "px": 6
+              }
+            }
+          ],
+          "resizable": false
+        },
+        {
+          "id": "work-bottom",
+          "type": "row",
+          "children": [],
+          "size": {
+            "px": 6
+          }
+        }
+      ],
+      "resizable": false
+    }
+  ],
+  "title": "Utility Retro",
+  "background": "chrome",
+  "theme": "utility-retro",
+  "font": "JetBrains Mono",
+  "font_size": 14,
+  "font_weight": 500,
+  "terminal_line_height": 1,
+  "ui_font": "Space Mono",
+  "terminal_padding": [
+    6,
+    18
+  ],
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    16
+  ],
+  "terminal_menu": "utility-retro-menu",
+  "link_handlers": [
+    "editor-links"
+  ],
+  "toast": "utility-retro-toast",
+  "preview": "layouts/utility-retro.svg"
+}

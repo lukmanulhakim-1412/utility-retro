@@ -1,0 +1,213 @@
+# Utility Retro
+
+A dark, square Herdr layout for working with coding agents on a Mac. On the left, one sidebar
+tree shows the spaces and their agents, and below it a chartreuse seven-segment clock and an AI usage
+meter. On the right, the terminals sit on a charcoal card with a hard two-step shadow, under a tab bar
+with icon buttons for the Files, Git, Todo and Tools panels. Those panels open on a second shadowed
+card. Nothing is rounded and nothing blurs.
+
+![Utility Retro](preview.png)
+
+## What you see
+
+Left to right, top to bottom. The whole window is warm charcoal: desk and sidebar `#0f0e0d`, panels
+and terminals `#181715`, text `#ece8d8`, borders `#7d7a6c`, accent `#e4f23a`, selected rows
+`#34371a`. UI text is Space Mono at the mods' own sizes (11 to 14 px). Terminals use JetBrains Mono 14,
+weight 500, with 6 px vertical and 18 px horizontal padding. The system title bar is hidden.
+
+- **Sidebar**, 268 px wide (44 to 480, folds to a rail):
+  - **Top** (46 px): the macOS window buttons on the left, the sidebar button, and a "Search or run" field
+    that opens the palette.
+  - **Spaces** (fills the rest): a "Spaces N" heading with "+", then groups per machine. A machine row
+    shows a monitor icon for this computer or a server icon for others, the name, "+" and a green dot
+    when connected.
+    - Each space is one 26 px row with a colored 18 px square holding its first letter, its name, the
+      git branch when it is not main/master, ahead/behind counts, and a chevron when it has agents.
+    - The selected space has `#34371a` behind it and a 3 px accent bar on its left edge.
+    - Agents hang under their space on tree lines (1.5 px, border color, with a 5 px elbow): the program
+      icon, the title, the age (`<1m`, `3m`, `1h`) and a status mark. Helpers (sub-agents) hang one
+      level deeper.
+  - **Clock** (76 px): four seven-segment digits, 22×36 px with 3 px segments in the accent color.
+    Unlit segments are drawn at 25% of the border color, and a blank leading digit is an unlit 8. A
+    blinking colon sits between hours and minutes. To the right, AM/PM (12 px) sits over two small
+    14×18 px seconds digits. Under them, the date reads "Tue, 29 Dec 2026". The tooltip shows the full
+    local time.
+  - **Agent usage** (62 px): one row per agent with a plan (icon, name, bar, percent), then a line
+    such as "both will last".
+  - **Footer** (32 px): the machine picker (icon, "This computer", chevron) and a settings gear.
+- **Tab bar** (46 px):
+  - Tabs are square with a 1 px border, a program icon and a name. The active tab has an accent border
+    and a hard shadow of two 3 px steps (`#a8b520`, then `#5c6412`) down and right.
+  - The close button is an 18 px bordered square in muted brick red (`#9c4a3c`, icon `#c0705f`), and
+    "+" is a 24 px bordered square.
+  - On the right are icon-only buttons for Files, Changes, Todo and Tools. The open panel's button has a
+    2 px accent border and the same hard shadow.
+- **Main card**: the active tab's panes on `background`, each with a 2 px border.
+  - The focused pane has a 2 px accent border, even when it is alone.
+  - The other panes fade under a 0.3 veil. Panes are 2 px apart.
+  - Each pane has a 32 px header (folder, branch, split and zoom buttons) painted with the program's
+    background.
+  - The card has the two-step hard shadow, built from layout rows and columns (3 px `#a8b520`, then 3 px
+    `#5c6412`).
+- **Side panel** (374 px incl. shadow, 280 to 900, hidden until a panel button is clicked): a stack of
+  Files, Changes (Git panel), Todo and Tools inside a 2 px border, with the same hard shadow. Each panel
+  is bare (no own frame).
+
+When the sidebar is narrower than 160 px it becomes a rail:
+- Spaces show only their letter squares.
+- The sidebar toggle and "+" become 26 px bordered squares, stacked.
+- The clock stacks hours, a blinking dot pair and minutes (14×24 digits), then AM/PM and "29 Dec", and
+  grows its block to 112 px.
+- The footer becomes two stacked squares (settings, machine) and grows to 70 px.
+
+## How it behaves
+
+- **Agent states**:
+  - **working**: an orange (`#f0a63a`) spinner.
+  - **blocked** (needs you): a small "!" badge, with the row tinted blue (`ansi4`, `#6aa7ff`) at 14%
+    and a 3 px blue bar on its left, the title bold and the age in blue.
+  - **done**: a green (`#5be28a`) square, with the row tinted green the same way. It becomes idle once
+    you look at the agent.
+  - **failed** (core terminal status `error`): a red "✕" and a red tint (`ansi9`, `#ff8277`).
+  - **idle**: a hollow square, muted title.
+  - The focused agent keeps the plain selected look.
+  - A folded space shows only its most urgent mark and agent count. A blocked agent keeps its space open.
+- **Notifications**: when an agent turns done or blocked while the Herdr window is not active, the tab
+  bar mod posts "Agent finished" or "Agent needs your input" with the space and tab name, through
+  `osascript`.
+- **Clicks and keys**:
+  - **Sidebar**:
+    - Clicking an agent row focuses its pane.
+    - The chevron folds a space's agents (kept across restarts).
+    - Clicking a helper peeks at it.
+    - Right-clicking a space opens a square menu (Rename, New/Open worktree in git folders, Color, Close).
+    - The machine picker opens a popup.
+  - **Tab bar**:
+    - A panel button toggles its panel, and each space remembers which panel was open.
+    - Double-clicking a tab renames it.
+    - Right-clicking a tab opens the square terminal menu.
+  - **Files**:
+    - Click selects, shift-click selects a range, cmd-click toggles a file, and shift+arrows extend the
+      selection.
+    - F2 renames, cmd-c/x/v copy, cut and paste (Finder's clipboard too), cmd-backspace deletes after a
+      confirm (Trash here, `rm -rf` on a remote machine), and opt-cmd-c copies the path.
+    - You can drag to move files. Double-click or Enter opens the file in `file-editor`.
+    - The header has a Refresh button.
+  - **Todo**:
+    - "+" adds an item due today 23:59. Clicking an item opens the detail window: title, five deadline
+      dropdowns (type to filter, scroll with the wheel), priority None/Low/Medium/High, and notes.
+    - The check box marks an item done. Deleting takes two clicks within 3 s.
+    - Items are ordered by deadline, then the ones without a deadline, then done items. Overdue items
+      are red.
+  - **Tools**: a link opens in its chosen browser and profile. The "⋯" button edits or deletes it, and
+    the gear edits categories and profiles.
+  - **Editor**: cmd-click a path in a terminal, or double-click in Files, to open the file beside the
+    terminal. cmd-shift-v toggles the preview, cmd-s saves, and PDFs render page by page.
+  - **Agent usage**: cmd-shift-u opens the dashboard window.
+- **What moves**:
+  - The working spinner spins.
+  - The clock ticks on the system second and its colon blinks. It skips redraws while the window is
+    hidden.
+  - The usage rows refresh every 10 minutes (Kiro's quota is read at most every 10 minutes).
+
+## Built from
+
+- **Layout** `layouts/utility-retro.json`:
+  - Root `row` (`chrome`) with:
+    - `sidebar` (`column`): `sidebar-top`, `sidebar-lists` › `spaces`, `clock`, `usage-side`,
+      `sidebar-footer`.
+    - `work` (`column`): `tabs`, `work-body` › `sheet` › `main-card` (tab block `main` and the
+      shadow rows/columns `main-card-*`), and `panel` (hidden) › `panel-top` › `panel-body` (stack
+      of `files`, `changes`, `todo`, `tools`) plus `panel-*` shadow nodes.
+  - Root fields: `"theme": "utility-retro"`, `"titlebar": "none"`, `"traffic_lights": [12, 16]`,
+    `"terminal_menu": "utility-retro-menu"`, `"toast": "utility-retro-toast"`,
+    `"link_handlers": ["editor-links"]`, `"preview": "layouts/utility-retro.svg"`.
+  - Options: `sidebar_button`, `space_marks`, `helpers`, and `retro_corners` (switch, default on).
+- **Theme** `themes/utility-retro.json`, and **fonts** `fonts/SpaceMono-*.ttf`.
+- **Mods and their props**:
+  - `utility-retro-side`, with props `{part: "top" | "spaces" | "foot"}`, is a copy of Herdr's `sheet-side`.
+    - `agents.js` `bySpace()` groups agents per space.
+    - `spaces.js` draws them into the space rows.
+    - `tone()`/`lit()` tint rows by state.
+    - It calls `setAgentOrder` with the shown order.
+  - `utility-retro-tabs` is a copy of `sheet-tabs`. It adds the Todo and Tools buttons, the icon-only
+    panel buttons, and `watchAgents()` (a 2 s timer) for notifications.
+  - `utility-retro-sheet-pane` is the pane header.
+  - `utility-retro-files`, `-files-menu` and `-files-dialog` are the Files panel (`ops.js` runs
+    `cp`/`mv`/`rm`/`rsync`/`osascript` with paths as arguments). They answer each other through
+    `shared("utility-retro-files.reply")`.
+  - `utility-retro-todo` and `-todo-detail` share the same `model.js` copy. They answer through
+    `shared("utility-retro-todo.reply")`.
+  - `utility-retro-tools`, `-tools-form` and `-tools-menu` answer through `shared("utility-retro-tools.reply")`.
+  - `utility-retro-clock` resizes its own block with `layout.resize {id: "clock"}`.
+  - `utility-retro-menu`, `-new-menu`, `-toast`, `-worktree` and `-machine-add` are square copies of the
+    shipped mods.
+  - `agent-usage` takes props `{role: "side"}`.
+  - `file-editor`, `editor-links`, `git-panel` and `git-diff` complete the set.
+- **Square corners**: every mod calls `R(n)` from its own `style.js`. It returns 0 when
+  `layoutOptions().retro_corners === true`, and `n` otherwise.
+- **Personal switches**: `personal.js` in `utility-retro-tabs` (`gemini`, `notifier`) and
+  `utility-retro-side` (`localName`).
+- **Herdr functions used**: `agents`, `terminals`, `spaces`, `panes`, `machines`, `focused`, `layout`,
+  `layoutOptions`, `theme`, `window`, `shared`/`setShared`, `openOverlay`/`closeOverlay`, `exec`, `hc`,
+  `notify`, `run`.
+- **Commands used**: `pane.focus`, `terminal.peek`, `layout.resize`, `layout.toggle`, `mod.open`,
+  `tab.*`, `space.*`.
+- **Programs run**: `osascript`, `rsync`, `ssh`, `git`, `node`, `open`, `pgrep`, `pdfinfo`/`pdftoppm`,
+  `soffice`, `sips`, `python3`, `kiro-cli`, `claude`, `codex`, `copilot`, `gh`, `glab`. See README.md
+  for which mod runs what.
+- **Art**:
+  - Material Icon Theme SVGs in `utility-retro-files/mi/`, drawn with `image()` so they keep their colors.
+  - Single-color icons drawn with `svg()`: Todo, Tools and the Gemini button.
+  - Kiro is a purple ghost (`#a476ff`).
+
+## Watch out
+
+- **macOS only**: the title bar and window-button room, the Trash, Finder clipboard and folder picker,
+  `osascript` notifications and `sips` all assume macOS. On Linux or Windows, warn the person before
+  installing, and expect the Files panel's file operations, notifications and some previews to fail.
+- **Herdr 0.1.21 copies**: the copied Herdr mods follow Herdr 0.1.21's APIs. On another version, run
+  `herdr-app check` on each one before switching. If the window breaks, `ctrl-alt-shift-escape` resets
+  to `main`.
+- **Names must stay together**:
+  - The mods open each other by name (`openOverlay({mod: "utility-retro-…"})`) and use
+    `mods/utility-retro-…/` asset paths. Renaming one means changing every reference, and
+    `shared(...)` reply keys too.
+  - The clock's block id must stay `clock`, and the sidebar column's must stay `sidebar`.
+- **Hard shadows**: Herdr has only blurred shadows, so the hard shadow is made of layout nodes. Keep
+  `main-card-*` and `panel-*` as they are, or the shadow breaks.
+- **Overlays**: draw their own square frame (`frame: "none"`). Prompts Herdr opens for its own commands
+  stay rounded.
+- **Optional programs**:
+  - Without `node` the usage widget stays empty.
+  - Without Poppler, PDFs show an error in the editor.
+  - Kiro rows need `kiro-cli` and `~/.kiro/sessions`. Kiro's cost is an estimate (credits × $0.02).
+  - The Kiro quota check runs `kiro-cli chat --no-interactive /usage` from
+    `~/.local/state/herdr-usage/kiro-check` and deletes the empty session it leaves.
+- **Third-party copies**: `agent-usage`, `file-editor`, `git-panel` and `git-diff` are modified copies of
+  Herdr Power Tools. An upstream update copied over them drops the Kiro support and the square corners.
+- **Saved data**: todos and tools are stored with `localStorage` in `data/utility-retro-todo/` and
+  `data/utility-retro-tools/`. Herdr owns `data/`, so don't edit it.
+- **Keys**: merge `keys.json`, don't replace it. It adds `cmd-shift-u` (global) and the
+  `mod:file-editor` sections.
+
+## Done when
+
+- `herdr-app check mods/<name>` passes for each of the 22 mod folders in `manifest.txt`.
+- `herdr-app do layout.switch --name utility-retro` shows the layout, and `layouts/layout.error`
+  and `keys.error` are empty or absent.
+- The sidebar lists every space under its machine, with agents and helpers under their space on tree
+  lines. A finished agent's row turns green, and one that needs you turns blue.
+- The clock shows the current 12-hour time with seconds and the date, and stacks vertically when the
+  sidebar folds to a rail.
+- The usage widget shows a row for each installed agent CLI that has a plan (with `node` installed).
+  `cmd-shift-u` opens the dashboard.
+- Clicking Files, Changes, Todo and Tools in the tab bar opens each panel on the shadowed side card.
+  Clicking again closes it.
+- In Files:
+  - Double-clicking a file opens it in the editor beside the terminal.
+  - F2 renames it.
+  - cmd-backspace asks, then moves it to the Trash.
+- A todo added with "+" is due today 23:59 and survives a restart.
+- Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
+- Nothing in the window has rounded corners while Square corners is on.

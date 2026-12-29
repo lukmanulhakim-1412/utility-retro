@@ -1,0 +1,5 @@
+This mod is a copy of `agent-usage` from Herdr Power Tools,
+https://github.com/stefanoginella/herdr-powertools, Copyright 2026 Stefano Ginella,
+licensed under the Apache License, Version 2.0 (see LICENSE at the repo root).
+Modified: Kiro added as an agent (usage history from ~/.kiro/sessions, monthly quota from
+`kiro-cli /usage`, kiro.svg), Claude and Kiro checks every 10 minutes, square corners (style.js).
