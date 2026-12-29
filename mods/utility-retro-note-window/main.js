@@ -113,7 +113,7 @@ export default class NoteWindow extends View {
   }
 
   async write(cx) {
-    if (this.conflict || !this.dirty() || checking()) return;
+    if (this.deleted || this.conflict || !this.dirty() || checking()) return;
     this.status = "Saving…"; this.error = ""; cx.notify();
     const text = this.text(), title = cleanTitle(this.title());
     if (!this.path) {
@@ -176,7 +176,7 @@ export default class NoteWindow extends View {
   }
 
   // Herdr closes the window (layout switch, quit): save what is left.
-  close(cx) { if (!this.closing && this.dirty() && !this.conflict) return this.write(cx).catch(() => null); }
+  close(cx) { if (!this.deleted && !this.closing && this.dirty() && !this.conflict) return this.write(cx).catch(() => null); }
 
   setMode(mode, cx) {
     if (mode === this.mode) return;
@@ -240,9 +240,11 @@ export default class NoteWindow extends View {
     }
     this.armed = false;
     this.tick++; // no autosave after this
+    this.deleted = true; // and no save from a queued write or from close()
     cx.spawn(async cx => {
+      await this.queue; // a save already running finishes before the file goes
       const r = await exec("osascript", ["-l", "JavaScript", "-e", TRASH, "--", this.path]).catch(e => ({ code: 1, stderr: String(e) }));
-      if (r.code !== 0) { this.error = (r.stderr || "Could not move the note to the Trash").trim(); cx.notify(); return; }
+      if (r.code !== 0) { this.deleted = false; this.error = (r.stderr || "Could not move the note to the Trash").trim(); cx.notify(); return; }
       closeOverlay(props().overlay);
     });
   }

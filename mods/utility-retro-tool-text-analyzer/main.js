@@ -150,7 +150,10 @@ export default class TextAnalyzer extends View {
     const divider = () => div().w(1).h(22).mx(2).flex_none().bg(t.border);
 
     const empty = this.text.value() === "";
-    const s = analyze(this.text.value(), this.eol);
+    // Counted again only when the text or the line break changes, not on every render.
+    const value = this.text.value();
+    if (this.counted?.value !== value || this.counted?.eol !== this.eol) this.counted = { value, eol: this.eol, s: analyze(value, this.eol) };
+    const s = this.counted.s;
     const stat = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
     const stats = [stat(s.characters, "char", "chars"), stat(s.words, "word", "words"), stat(s.lines, "line", "lines"),
       stat(s.sentences, "sentence", "sentences"), stat(s.bytes, "byte", "bytes")].join(" · ");

@@ -1,7 +1,8 @@
 import { R, framed } from "./style.js";
 // Dialogs for the Explorer Files panel: a name prompt, a confirm, and a choice.
 // Props: { kind: "prompt" | "confirm" | "choice", title, detail?, value?, choices?, confirmLabel?, owner, token }
-// The answer goes back to the panel through shared("utility-retro-files.reply"); Esc sends nothing.
+// The answer goes back to the panel through shared("utility-retro-files.reply"). Closing it any other way
+// (Esc, Cancel, a click outside) answers null from close(), so the panel never waits forever.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { props, closeOverlay, setShared, theme } from "herdr";
@@ -9,6 +10,8 @@ import { props, closeOverlay, setShared, theme } from "herdr";
 export default class FilesDialog extends View {
   init(_props, cx) {
     const p = props() ?? {};
+    this.asked = { owner: p.owner, token: p.token };
+    this.answered = false;
     this.handle = cx.focus_handle();
     if (p.kind === "prompt") {
       this.text = p.value ?? "";
@@ -30,8 +33,14 @@ export default class FilesDialog extends View {
 
   answer(result) {
     const p = props();
+    this.answered = true;
     setShared("utility-retro-files.reply", { owner: p.owner, token: p.token, result, at: Date.now() });
     closeOverlay(p.overlay);
+  }
+
+  close() {
+    if (this.answered || !this.asked?.token) return;
+    setShared("utility-retro-files.reply", { ...this.asked, result: null, at: Date.now() });
   }
 
   render() { return framed(theme(), this.renderBody()); }

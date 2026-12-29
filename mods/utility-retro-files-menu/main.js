@@ -7,8 +7,21 @@ import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, setShared, theme } from "herdr";
 
 export default class FilesMenu extends View {
+  init() {
+    const p = props() ?? {};
+    this.asked = { owner: p.owner, token: p.token };
+    this.answered = false;
+  }
+
+  // Closed without a choice (Esc, a click outside): answer null so the panel stops waiting.
+  close() {
+    if (this.answered || !this.asked?.token) return;
+    setShared("utility-retro-files.reply", { ...this.asked, result: null, at: Date.now() });
+  }
+
   pick(id) {
     const p = props();
+    this.answered = true;
     setShared("utility-retro-files.reply", { owner: p.owner, token: p.token, result: id, at: Date.now() });
     closeOverlay(p.overlay);
   }

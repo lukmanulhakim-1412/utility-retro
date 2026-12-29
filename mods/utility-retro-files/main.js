@@ -3,7 +3,7 @@ import { R, overlay } from "./style.js";
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props,
-  notify, openOverlay, shared, setShared, run, home, appHome } from "herdr";
+  notify, openOverlay, shared, setShared, run, home, appHome, layout } from "herdr";
 import * as ops from "./ops.js";
 import ICONS from "./icon-map.js";
 
@@ -98,7 +98,8 @@ async function directory(path, on) {
     return Array.isArray(result) ? result : [result];
   };
   if (!on && window()?.platform === "windows" && !settings()?.wsl) return windowsDirectory();
-  const script = 'n=0; for p in "$1"/* "$1"/.[!.]* "$1"/..?*; do [ -e "$p" ] || [ -L "$p" ] || continue; name=${p##*/}; [ "$name" = .git ] && continue; if [ -d "$p" ]; then kind=d; else kind=f; fi; printf "%s\\0%s\\0" "$kind" "$name"; n=$((n+1)); [ "$n" -gt 500 ] && break; done; test -d "$1"';
+  // Folders first, then files: the 500-entry cap then drops files, never a folder ahead of them.
+  const script = 'n=0; for pass in d f; do for p in "$1"/* "$1"/.[!.]* "$1"/..?*; do [ -e "$p" ] || [ -L "$p" ] || continue; name=${p##*/}; [ "$name" = .git ] && continue; if [ -d "$p" ]; then kind=d; else kind=f; fi; [ "$kind" = "$pass" ] || continue; printf "%s\\0%s\\0" "$kind" "$name"; n=$((n+1)); [ "$n" -gt 500 ] && break 2; done; done; test -d "$1"';
   let r;
   try { r = await exec("sh", ["-c", script, "files", path], { on }); }
   catch (e) {
@@ -120,7 +121,42 @@ export default class Files extends View {
     this.sel = new Set(); this.anchor = null; this.cursor = null; this.visible = []; this.replies = new Map();
     this.refresh(cx);
     cx.timer.every(500, cx => this.refreshIfDue(cx));
-    cx.timer.every(150, () => this.takeReply());
+    cx.timer.every(150, cx => { this.takeReply(); this.answerEditor(cx); });
+  }
+
+  /** Whether this panel is on screen: its block, every stack on the way shows it, and nothing above is hidden.
+   *  A panel that is not shown skips the 10 s poll and lists again as soon as it shows. */
+  shown() {
+    const walk = node => {
+      if (!node || node.hidden) return false;
+      if (node.content?.mod === "utility-retro-files") return true;
+      const kids = node.children ?? [];
+      if (node.type === "stack") {
+        const active = kids.find(k => k.id === node.active) ?? kids[0];
+        return walk(active);
+      }
+      return kids.some(walk);
+    };
+    try { return walk(layout()); } catch { return true; }
+  }
+
+  // The editor (file-editor) talks to a Files panel through shared state, as it does to Herdr's `file-explorer`:
+  // "file-explorer.folder" asks which folder is shown (for Copy Relative Path), "file-explorer.reveal" asks to
+  // show and select a file. Only the copy for the focused tab answers.
+  answerEditor(cx) {
+    const tab = focused()?.tab, on = this.on ?? null;
+    const ask = shared("file-explorer.folder");
+    if (ask?.request && !ask.root && ask.tab === tab && this.root) setShared("file-explorer.folder", { ...ask, root: this.root, on });
+    const reveal = shared("file-explorer.reveal");
+    if (!reveal?.at || reveal.at === this.revealedAt || reveal.tab !== tab) return;
+    this.revealedAt = reveal.at;
+    if ((reveal.on ?? null) !== on || !this.root) return;
+    const prefix = this.root.endsWith("/") ? this.root : this.root + "/";
+    if (!reveal.path?.startsWith(prefix)) return notify({ title: "Files", body: "That file is outside the folder Files shows", timeout: 3000 });
+    const rel = reveal.path.slice(prefix.length), parts = rel.split("/");
+    for (let i = 1; i < parts.length; i++) this.toggleOpen(parts.slice(0, i).join("/"), cx);
+    this.sel = new Set([rel]); this.anchor = rel; this.cursor = rel;
+    cx.notify();
   }
 
   // ---- Explorer: selection, dialogs, file operations -------------------------------------
@@ -456,7 +492,10 @@ export default class Files extends View {
     this.windowActive = active;
     if (!context) return;
     if (refocused && (context.dirtyAt || !context.watch)) context.catchUp = true;
-    if (!active || this.loading) return;
+    const visible = this.shown(), appeared = visible && this.wasShown === false;
+    this.wasShown = visible;
+    if (appeared) context.catchUp = true;
+    if (!visible || !active || this.loading) return;
     const now = Date.now();
     if (context.catchUp || (context.dirtyAt && now >= context.watchAt) || now >= context.pollAt) this.refresh(cx);
   }
@@ -491,7 +530,7 @@ export default class Files extends View {
     const entries = await directory(path ? under(root, path) : root, on);
     if (!this.current(context) || (path && !this.folders.has(path))) return;
     const used = [...this.entries.entries()].filter(([p]) => p !== path).reduce((n, [, e]) => n + e.length, 0);
-    this.entries.set(path, entries.slice(0, Math.max(0, Math.min(PER_FOLDER, TOTAL - used))).sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name)));
+    this.entries.set(path, entries.slice().sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name)).slice(0, Math.max(0, Math.min(PER_FOLDER, TOTAL - used))));
     if (entries.length > PER_FOLDER || used + entries.length > TOTAL) this.limited = true;
   }
 

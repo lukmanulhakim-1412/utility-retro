@@ -49,6 +49,8 @@ const repoName = (common) => {
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
 // for this often, in repos the list shows, while the window is in front.
 const FALLBACK = 60000;
+// A local repo with a folder watch already hears its own changes; its fallback only covers a missed event.
+const WATCHED_FALLBACK = 5 * 60000;
 // Places looked at together (two git runs each). All at once, a few hundred spaces
 // run out of the app's open files (256 when started from the Dock on macOS) or
 // past a machine core's 16 running execs, and those spaces wait for FALLBACK.
@@ -139,8 +141,9 @@ export class SpaceList {
     if (checking()) return;
     this.refreshMachines(cx);
     cx.timer.every(15000, cx => { if (window()?.visible) this.refreshMachines(cx); });
-    // Refresh only when the refs could have changed (see `due`).
-    cx.timer.every(250, cx => { if (window()?.visible) this.checkNew(cx); });
+    // Refresh only when the refs could have changed (see `due`). Every 500 ms: new spaces still show
+    // within their 1.5 s grace, at half the cost of the old 250 ms.
+    cx.timer.every(500, cx => { if (window()?.visible) this.checkNew(cx); });
   }
 
   save(key, value) {
@@ -196,8 +199,9 @@ export class SpaceList {
     const active = window()?.active;
     for (const [key, machine] of placeByKey) {
       if (returned.has(machine)) due.add(key);
+      const repo = this.git[key]?.repo, watched = machine == null && repo && this.watching.has(JSON.parse(repo)[1]);
       if (active && (this.git[key] || this.unsure.has(key)) && !this.folded.has(machine)
-        && now - (this.checked[key] ?? 0) > FALLBACK) due.add(key);
+        && now - (this.checked[key] ?? 0) > (watched ? WATCHED_FALLBACK : FALLBACK)) due.add(key);
     }
     return due;
   }

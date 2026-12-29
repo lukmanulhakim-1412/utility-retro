@@ -149,7 +149,7 @@ export default class TextComparer extends View {
   diff(t) {
     const box = div().id("tc-diff").relative().flex_1().min_h(0).rounded(R(9)).border_1().border_color(t.input).bg(t.background).overflow_hidden()
       .on_size_change((size, cx) => this.sized(size, cx));
-    if (this.result.tooLong) return box.child(this.message(t, "Too long to compare: more than 20,000 lines on one side"));
+    if (this.result.tooLong) return box.child(this.message(t, "Too long to compare: more than 20,000 lines or 2 million characters on one side"));
     if (!this.result.rows.length) return box.child(this.message(t, "The difference shows here"));
     const rows = this.visual;
     const red = t.ansi1, green = t.ansi2;

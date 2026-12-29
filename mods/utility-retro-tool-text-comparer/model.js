@@ -4,6 +4,8 @@
 export const MAX_LINES = 20000; // per side; more than this is refused (the diff would stall the window)
 const MAX_EDITS = 1500;         // past this many edits the rest is shown as one replaced block
 const MAX_TOKENS = 400;         // word marks are skipped for longer lines
+export const MAX_CHARS = 2_000_000; // per side; more is refused like MAX_LINES
+const MARK_BUDGET = 400_000;    // characters of changed lines that get word marks; later pairs show whole-line color only
 
 export const splitLines = text => (text === "" ? [] : text.replace(/\r\n?/g, "\n").split("\n"));
 export const untab = text => (text.includes("\t") ? text.replace(/[^\t\n]*\t/g, s => s.slice(0, -1).padEnd(s.length - 1 + 4 - ((s.length - 1) % 4))) : text);
@@ -92,7 +94,9 @@ export function wordMarks(text, other) {
 // kind: "same" | "del" | "add". A removed line followed by an added one is shown on one row (a change).
 export function compare(original, modified) {
   const a = splitLines(original).map(untab), b = splitLines(modified).map(untab);
-  if (a.length > MAX_LINES || b.length > MAX_LINES) return { tooLong: true, rows: [], stats: { added: 0, removed: 0, changed: 0 } };
+  if (a.length > MAX_LINES || b.length > MAX_LINES || original.length > MAX_CHARS || modified.length > MAX_CHARS)
+    return { tooLong: true, rows: [], stats: { added: 0, removed: 0, changed: 0 } };
+  let budget = MARK_BUDGET;
   const ops = diffArrays(a, b);
   const rows = [];
   const stats = { added: 0, removed: 0, changed: 0 };
@@ -101,7 +105,9 @@ export function compare(original, modified) {
     const pairs = Math.min(dels.length, adds.length);
     for (let i = 0; i < pairs; i++) {
       const l = a[dels[i]], r = b[adds[i]];
-      const lm = wordMarks(l, r), rm = wordMarks(r, l);
+      const cost = l.length + r.length, marked = budget >= cost;
+      if (marked) budget -= cost;
+      const lm = marked ? wordMarks(l, r) : null, rm = lm ? wordMarks(r, l) : null;
       rows.push({ left: { n: dels[i] + 1, text: l, kind: "del", marks: lm && rm ? lm : null },
         right: { n: adds[i] + 1, text: r, kind: "add", marks: lm && rm ? rm : null } });
       stats.changed++;

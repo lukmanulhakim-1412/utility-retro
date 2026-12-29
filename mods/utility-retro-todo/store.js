@@ -51,8 +51,12 @@ export class JsonFile {
     cx.spawn(async cx => {
       for (;;) {
         this.watch = watchFolder(this.dir);
-        try { await this.watch; } catch { await new Promise(r => cx.timer.after(5000, r)); }
+        let paths = null;
+        try { paths = await this.watch; } catch { await new Promise(r => cx.timer.after(5000, r)); }
         if (isClosed()) return;
+        // The folder also holds notes/ and the other panel's file: skip batches that don't touch ours.
+        // A batch naming the folder itself means "anything may have changed".
+        if (paths?.length && !paths.some(p => p === this.path || p === this.dir || p === this.dir + "/")) continue;
         await new Promise(r => cx.timer.after(250, r));
         await this.queue;
         const text = await readTextFile(this.path).catch(() => null);
