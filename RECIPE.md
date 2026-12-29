@@ -72,7 +72,9 @@ When the sidebar is narrower than 160 px it becomes a rail:
   - **idle**: a hollow square, muted title.
   - The focused agent keeps the plain selected look.
   - A folded space shows only its most urgent mark and agent count. A blocked agent keeps its space open.
-- **Notifications**: agent notifications are Herdr's own; the layout adds none.
+- **Notifications**: when an agent turns done or blocked while the Herdr window is not active, the tab
+  bar mod posts "Agent finished" or "Agent needs your input" with the space and tab name, through
+  `osascript`.
 - **Clicks and keys**:
   - **Sidebar**:
     - Clicking an agent row focuses its pane.
@@ -162,7 +164,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
     - `tone()`/`lit()` tint rows by state.
     - It calls `setAgentOrder` with the shown order.
   - `utility-retro-tabs` is a copy of `sheet-tabs`. It adds the Todo, Bookmarks and Notes buttons, the icon-only
-    panel buttons.
+    panel buttons, and `watchAgents()` (a 2 s timer) for notifications.
   - `utility-retro-sheet-pane` is the pane header.
   - `utility-retro-files`, `-files-menu` and `-files-dialog` are the Files panel (`ops.js` runs
     `cp`/`mv`/`rm`/`rsync`/`osascript` with paths as arguments). They answer each other through
@@ -181,7 +183,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
   - `file-editor`, `editor-links`, `git-panel` and `git-diff` complete the set.
 - **Square corners**: every mod calls `R(n)` from its own `style.js`. It returns 0 when
   `layoutOptions().retro_corners === true`, and `n` otherwise.
-- **Personal switches**: `personal.js` in `utility-retro-tabs` (`gemini`) and
+- **Personal switches**: `personal.js` in `utility-retro-tabs` (`gemini`, `notifier`) and
   `utility-retro-side` (`localName`).
 - **Herdr functions used**: `agents`, `terminals`, `spaces`, `panes`, `machines`, `focused`, `layout`,
   `layoutOptions`, `theme`, `window`, `shared`/`setShared`, `openOverlay`/`closeOverlay`, `exec`, `hc`,
@@ -199,8 +201,8 @@ When the sidebar is narrower than 160 px it becomes a rail:
 ## Watch out
 
 - **macOS only**: the title bar and window-button room, the Trash, Finder clipboard and folder picker,
-  and `sips` all assume macOS. On Linux or Windows, warn the person before
-  installing, and expect the Files panel's file operations and some previews to fail.
+  `osascript` notifications and `sips` all assume macOS. On Linux or Windows, warn the person before
+  installing, and expect the Files panel's file operations, notifications and some previews to fail.
 - **Herdr 0.1.21 copies**: the copied Herdr mods follow Herdr 0.1.21's APIs. On another version, run
   `herdr-app check` on each one before switching. If the window breaks, `ctrl-alt-shift-escape` resets
   to `main`.
