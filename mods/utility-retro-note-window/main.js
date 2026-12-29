@@ -1,4 +1,4 @@
-import { R, retro } from "./style.js";
+import { R, framed } from "./style.js";
 // One note in a centered dialog (not draggable; a click outside closes it, and close() saves): Preview (rendered Markdown) or Edit (title, toolbar, editor).
 // Props: { path } for a note in ~/herdr-utility-retro/notes, or { new: true, dir } for a new one (made on first save).
 // Saves itself a second after the last change, and on Save, Cmd+S, Preview and close.
@@ -10,7 +10,6 @@ import { cleanTitle, fileName, datePrefix, titleOf, uniqueName, baseName, dirNam
 
 const AUTOSAVE_MS = 1000;
 const ARM_MS = 3000;
-const SHADOW = ["#a8b520", "#5c6412"]; // the Retro hard shadow, 3 px each
 // Toolbar groups: [action, tooltip]. Icons are mods/utility-retro-note-window/icons/<action>.svg (Lucide, ISC).
 const TOOLS = [
   [["h1", "Heading 1"], ["h2", "Heading 2"]],
@@ -317,7 +316,6 @@ export default class NoteWindow extends View {
       .child(div().flex_none().text_size(11.5).text_color(t.dim).tooltip(this.edited ? `Edited ${formatWhen(this.edited)}` : "").child(dates));
 
     const content = v_flex().id("note-window").track_focus(this.handle).size_full().pt(4).bg(t.popover).text_color(t.foreground)
-      .when(retro(), el => el.border_2().border_color(t.border))
       .on_key_down((e, cx) => { if (e.key === "escape") { cx.stop_propagation(); this.finish(cx); } })
       .child(head)
       .when(edit, el => el.child(toolbar))
@@ -327,12 +325,6 @@ export default class NoteWindow extends View {
       .child(foot);
 
     // Pressing anywhere does not move the window: it stays where it opened.
-    const root = div().id("note-window-root").size_full().relative()
-      ;
-    if (!retro()) return root.child(content);
-    return root
-      .child(div().absolute().left(6).top(6).right(0).bottom(0).bg(SHADOW[1]))
-      .child(div().absolute().left(3).top(3).right(3).bottom(3).bg(SHADOW[0]))
-      .child(div().absolute().left(0).top(0).right(6).bottom(6).child(content));
+    return framed(t, content);
   }
 }

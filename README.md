@@ -60,7 +60,7 @@ two-step shadows instead of blur.
 | selected | `#34371a` | selected rows |
 | border | `#7d7a6c` | borders |
 | working / blocked / done | `#f0a63a` / `#ff5a4d` / `#5be28a` | agent states |
-| shadow steps | `#a8b520`, `#5c6412` | the hard 3 px + 3 px shadow |
+| shadow steps | `#a8b520`, `#5c6412` | the hard 3 px + 3 px shadow on the main card, the side panel and the pop-ups of the Files, Todo, Bookmarks, Notes and Tools panels |
 
 Fonts: [Space Mono](https://github.com/googlefonts/spacemono) (UI, included in `fonts/`) and JetBrains
 Mono 14 (terminals, ships with Herdr).

@@ -1,4 +1,4 @@
-import { R, frameProps } from "./style.js";
+import { R, overlay } from "./style.js";
 // Tools panel: DevOps tools. Each row opens that tool as a dialog (a mod of its own): centered, not draggable,
 // and a click outside closes it.
 // Add a tool: one entry in TOOLS, its mod folder `utility-retro-tool-<id>`, and its icon here.
@@ -16,7 +16,7 @@ export const TOOLS = [
 export default class Tools extends View {
   open(tool) {
     const mod = `utility-retro-tool-${tool.id}`;
-    openOverlay({ mod, kind: "dialog", ...tool.window, props: {}, ...frameProps() });
+    openOverlay(overlay({ mod, kind: "dialog", ...tool.window, props: {} }));
   }
 
   render() {

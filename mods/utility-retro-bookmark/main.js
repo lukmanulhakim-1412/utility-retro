@@ -1,4 +1,4 @@
-import { R, frameProps } from "./style.js";
+import { R, overlay } from "./style.js";
 // Bookmarks panel: links to the sites you use, each opened in a chosen browser and profile.
 // Only this panel writes storage: ~/herdr-utility-retro/bookmarks.json (see store.js).
 // The form window answers through shared("utility-retro-bookmark.reply").
@@ -63,7 +63,7 @@ export default class Tools extends View {
   }
 
   openForm(props) {
-    openOverlay({ mod: "utility-retro-bookmark-form", kind: "window", key: "utility-retro-bookmark-form", width: 460, height: 480, props: { ...props, owner: this.id }, ...frameProps() });
+    openOverlay(overlay({ mod: "utility-retro-bookmark-form", kind: "window", key: "utility-retro-bookmark-form", width: 460, height: 480, props: { ...props, owner: this.id } }));
   }
 
   add() { this.openForm({ mode: "tool", tool: null, categories: this.data.categories, profiles: this.data.profiles, preset: this.filter === "all" ? "" : this.filter }); }
@@ -89,8 +89,8 @@ export default class Tools extends View {
     const items = [{ id: "edit", label: "Edit" }, { separator: true }, { id: "delete", label: "Delete" }];
     const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const answer = new Promise(resolve => this.replies.set(token, resolve));
-    openOverlay({ mod: "utility-retro-bookmark-menu", kind: "popup", width: 160, height: 8 + 28 + 9 + 28, at: e?.position ?? "pointer",
-      props: { items, owner: this.id, token }, ...frameProps() });
+    openOverlay(overlay({ mod: "utility-retro-bookmark-menu", kind: "popup", width: 160, height: 8 + 28 + 9 + 28, at: e?.position ?? "pointer",
+      props: { items, owner: this.id, token } }));
     cx.spawn(async cx => {
       const id = await answer;
       if (id === "edit") this.edit(tool);

@@ -1,4 +1,4 @@
-import { R, frameProps } from "./style.js";
+import { R, overlay } from "./style.js";
 // Todo panel: one global checklist; each item remembers the space it was added in.
 // Only this panel writes storage: ~/herdr-utility-retro/todo.json (see store.js).
 // The detail window answers through shared("utility-retro-todo.reply").
@@ -56,10 +56,10 @@ export default class Todo extends View {
   }
 
   openDetail(todo) {
-    openOverlay({
+    openOverlay(overlay({
       mod: "utility-retro-todo-detail", kind: "window", key: "utility-retro-todo-detail", width: 500, height: 530,
-      props: { todo, owner: this.id }, ...frameProps(),
-    });
+      props: { todo, owner: this.id },
+    }));
   }
 
   // The detail window leaves its answer in shared state; take it if it is ours.

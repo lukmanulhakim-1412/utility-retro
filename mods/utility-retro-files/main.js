@@ -1,4 +1,4 @@
-import { R, frameProps } from "./style.js";
+import { R, overlay } from "./style.js";
 // A lazy file browser for the focused pane's folder, with bounded read-only previews.
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -147,7 +147,7 @@ export default class Files extends View {
     const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     return new Promise(resolve => {
       this.replies.set(token, resolve);
-      openOverlay({ mod, props: { ...props, owner: this.id, token }, kind, ...size, ...frameProps() });
+      openOverlay(overlay({ mod, props: { ...props, owner: this.id, token }, kind, ...size }));
     });
   }
   dialog(props, height = 190) { return this.ask("utility-retro-files-dialog", props, { width: 440, height }); }

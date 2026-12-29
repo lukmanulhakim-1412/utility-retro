@@ -1,4 +1,4 @@
-import { R, frameProps } from "./style.js";
+import { R, overlay } from "./style.js";
 // Notes panel: the Markdown files in ~/herdr-utility-retro/notes, newest edit first, with a search box.
 // A click opens the note window (utility-retro-note-window); "+ New" opens it empty.
 // The window writes the files; this panel only reads them and follows ~/herdr-utility-retro/notes with watchFolder.
@@ -64,7 +64,7 @@ export default class Notes extends View {
   }
 
   open(note) {
-    openOverlay({ ...WINDOW, props: note ? { path: note.path } : { new: true, dir: this.dir }, ...frameProps() });
+    openOverlay(overlay({ ...WINDOW, props: note ? { path: note.path } : { new: true, dir: this.dir } }));
   }
 
   render() {

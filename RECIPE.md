@@ -220,6 +220,9 @@ When the sidebar is narrower than 160 px it becomes a rail:
   load moves the old `localStorage` value (`items` / `data`, a JSON string) into the file, then removes it.
 - **Windows are dialogs**: every window a mod opens uses `openOverlay` kind `dialog` (centered, not
   draggable, a click outside closes it), never `modal`; save unsaved work in `close()`.
+- **Pop-up shadow**: every Retro pop-up opens with `overlay({...})` and draws with `framed()` (both in each mod's
+  `style.js`): a 2 px square border plus the panels' stepped hard shadow, 3 px `#a8b520` then 3 px `#5c6412`,
+  right and down. `overlay()` adds those 6 px to the size so the content keeps its own.
 - **Note dialog, not window**: an overlay of kind `window` moves on any press the mod does not stop, and
   stopping the press on its root breaks drag-selection in a `TextView`. Use kind `dialog`.
 - **New mods and stray blocks**: when Herdr first sees a new mod it may add a block for it at the layout
