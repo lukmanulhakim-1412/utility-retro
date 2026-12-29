@@ -39,5 +39,19 @@
     "cmd-\\": "file-editor.split-right",
     "cmd-alt-\\": "file-editor.other-side",
     "ctrl-shift-v": "file-editor.preview"
+  },
+  "mod:utility-retro-note-window": {
+    "cmd-b": "utility-retro-note-window.bold",
+    "cmd-i": "utility-retro-note-window.italic",
+    "cmd-k": "utility-retro-note-window.link",
+    "cmd-e": "utility-retro-note-window.toggle",
+    "cmd-s": "utility-retro-note-window.save"
+  },
+  "mod:utility-retro-note-window > Input": {
+    "cmd-b": "utility-retro-note-window.bold",
+    "cmd-i": "utility-retro-note-window.italic",
+    "cmd-k": "utility-retro-note-window.link",
+    "cmd-e": "utility-retro-note-window.toggle",
+    "cmd-s": "utility-retro-note-window.save"
   }
 }

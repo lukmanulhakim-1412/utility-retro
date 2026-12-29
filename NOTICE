@@ -32,6 +32,8 @@ Herdr Power Tools (https://github.com/stefanoginella/herdr-powertools)
   - mods/editor-links  unmodified.
   - mods/git-panel     modified: Kiro CLI commit-message writer, square corners.
   - mods/git-diff      modified: square corners.
+  - mods/utility-retro-note/model.js and mods/utility-retro-note-window/model.js adapt the
+    Markdown helpers lines, wordAt, wrap, link and list from file-editor's edit.js.
   Herdr Power Tools itself includes files derived from Herdr (Apache License, Version 2.0).
 
 Material Icon Theme (https://github.com/material-extensions/vscode-material-icon-theme)

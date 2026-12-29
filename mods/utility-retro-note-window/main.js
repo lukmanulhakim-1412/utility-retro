@@ -1,0 +1,283 @@
+import { R, retro } from "./style.js";
+// One note in a fixed window: Preview (rendered Markdown) or Edit (title, toolbar, editor).
+// Props: { path } for a note in ~/Notes, or { new: true, dir } for a new one (made on first save).
+// Saves itself a second after the last change, and on Save, Cmd+S, Preview and close.
+// Keys (keys.json "mod:utility-retro-note-window"): bold, italic, link, toggle, save.
+import { View, div } from "gpui-kit";
+import { v_flex, h_flex, InputState, Input, Editor, EditorState, TextView } from "gpui-base";
+import { props, closeOverlay, theme, exec, home, readTextFile, writeTextFile, nextCommand, checking } from "herdr";
+import { cleanTitle, fileName, datePrefix, titleOf, uniqueName, baseName, dirName, dayOf, formatWhen, relative, format, parseStat } from "./model.js";
+
+const AUTOSAVE_MS = 1000;
+const ARM_MS = 3000;
+const SHADOW = ["#a8b520", "#5c6412"]; // the Retro hard shadow, 3 px each
+const TOOLS = [
+  ["h1", "H1", "Heading 1"], ["h2", "H2", "Heading 2"], null,
+  ["bold", "B", "Bold (Cmd+B)"], ["italic", "I", "Italic (Cmd+I)"], ["strike", "S", "Strikethrough"], null,
+  ["code", "<>", "Inline code"], ["codeblock", "```", "Code block"], ["link", "Link", "Link (Cmd+K)"], null,
+  ["bullets", "• List", "Bullet list"], ["numbers", "1. List", "Numbered list"], ["tasks", "☐ Tasks", "Checklist"], ["quote", "❝", "Quote"],
+];
+const TRASH = 'function run(argv){ObjC.import("Foundation");var fm=$.NSFileManager.defaultManager;var ok=fm.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(argv[0]),null,null);if(!ok)throw new Error("Could not move to Trash");return "ok"}';
+
+export default class NoteWindow extends View {
+  init(_props, cx) {
+    const p = props() ?? {};
+    this.path = p.path ?? null;
+    this.dir = p.dir ?? (this.path ? dirName(this.path) : `${home()}/Notes`);
+    this.mode = this.path ? "preview" : "edit";
+    this.saved = { title: "", text: "" }; // what is on disk
+    this.created = null;
+    this.edited = null;
+    this.status = "";
+    this.error = "";
+    this.conflict = null; // the text on disk when it changed under us
+    this.armed = false;
+    this.focusOn = "";
+    this.handle = cx.focus_handle();
+    this.queue = Promise.resolve();
+    this.tick = 0;
+
+    this.titleInput = InputState.new({ value: this.path ? titleOf(baseName(this.path)) : "", placeholder: "Title" });
+    this.titleInput.on("change", (_e, cx) => this.changed(cx));
+    this.titleInput.on("focus", (_e, cx) => { this.focusOn = "title"; cx.notify(); });
+    this.titleInput.on("submit", () => this.editor.focus());
+    this.editor = EditorState.new({ language: "markdown", line_numbers: false, folding: false, value: "" });
+    this.editor.set_soft_wrap(true);
+    this.editor.on("change", (_e, cx) => this.changed(cx));
+    this.editor.on("focus", (_e, cx) => { this.focusOn = "body"; cx.notify(); });
+
+    this.load(cx);
+    if (!this.path) { this.titleInput.focus(); cx.timer.after(300, () => this.titleInput.focus()); }
+    else cx.timer.after(50, () => this.handle.focus());
+    if (checking()) return;
+    cx.spawn(async cx => { for (;;) { const c = await nextCommand(); this.command(c, cx); cx.notify(); } });
+    cx.timer.every(60_000, cx => cx.notify());
+  }
+
+  async load(cx) {
+    if (!this.path) return;
+    const text = await readTextFile(this.path).catch(() => null);
+    if (text === null) { this.error = "This note is gone."; cx.notify(); return; }
+    this.loading = true;
+    this.editor.set_value(text);
+    this.loading = false;
+    this.saved = { title: titleOf(baseName(this.path)), text };
+    await this.stat(cx);
+  }
+
+  async stat(cx) {
+    if (!this.path) return;
+    const r = await exec("/usr/bin/stat", ["-f", "%B\t%m\t%N", this.path]).catch(() => null);
+    const [n] = parseStat(r?.stdout ?? "");
+    if (n) { this.created = n.created; this.edited = n.edited; }
+    cx.notify();
+  }
+
+  title() { return this.titleInput.value(); }
+  text() { return this.editor.value(); }
+  dirty() {
+    if (!this.path) return Boolean(this.title().trim() || this.text().trim());
+    return this.text() !== this.saved.text || cleanTitle(this.title()) !== this.saved.title;
+  }
+
+  changed(cx) {
+    if (this.loading) return;
+    const tick = ++this.tick;
+    this.status = this.dirty() ? "Edited" : this.status;
+    cx.timer.after(AUTOSAVE_MS, cx => { if (tick === this.tick) this.save(cx); });
+    cx.notify();
+  }
+
+  // Saves are queued so a rename and a write never overlap.
+  save(cx) {
+    this.queue = this.queue.then(() => this.write(cx)).catch(e => { this.status = ""; this.error = String(e?.message ?? e); cx.notify(); });
+    return this.queue;
+  }
+
+  async names() {
+    const r = await exec("/usr/bin/find", [this.dir, "-maxdepth", "1", "-type", "f", "-name", "*.md"]).catch(() => null);
+    return new Set((r?.stdout ?? "").split("\n").filter(Boolean).map(baseName));
+  }
+
+  async write(cx) {
+    if (this.conflict || !this.dirty() || checking()) return;
+    this.status = "Saving…"; this.error = ""; cx.notify();
+    const text = this.text(), title = cleanTitle(this.title());
+    if (!this.path) {
+      await exec("/bin/mkdir", ["-p", this.dir]);
+      const name = uniqueName(fileName(title, new Date()), await this.names());
+      const path = `${this.dir}/${name}`;
+      await writeTextFile(path, text, null);
+      this.path = path;
+    } else {
+      if (title !== this.saved.title) {
+        const file = baseName(this.path);
+        const taken = await this.names(); taken.delete(file);
+        const name = uniqueName(`${datePrefix(file) ?? dayOf()} ${title}.md`, taken);
+        const target = `${this.dir}/${name}`;
+        if (name !== file) {
+          const r = await exec("/bin/mv", ["-n", this.path, target]);
+          if (r.code !== 0) throw new Error((r.stderr || "Could not rename the note").trim());
+          this.path = target;
+        }
+      }
+      if (text !== this.saved.text) {
+        try { await writeTextFile(this.path, text, this.saved.text); }
+        catch (e) {
+          const disk = await readTextFile(this.path).catch(() => null);
+          if (disk !== null && disk !== this.saved.text) { this.conflict = disk; this.status = ""; cx.notify(); return; }
+          throw e;
+        }
+      }
+    }
+    this.saved = { title: titleOf(baseName(this.path)), text };
+    this.status = this.dirty() ? "Edited" : "Saved";
+    await this.stat(cx);
+  }
+
+  reload(cx) {
+    const disk = this.conflict;
+    this.conflict = null;
+    this.loading = true; this.editor.set_value(disk); this.loading = false;
+    this.saved = { ...this.saved, text: disk };
+    this.status = "Reloaded";
+    this.stat(cx);
+  }
+
+  overwrite(cx) {
+    this.saved = { ...this.saved, text: this.conflict };
+    this.conflict = null;
+    this.save(cx);
+  }
+
+  async finish(cx) {
+    if (this.closing) return;
+    this.closing = true;
+    try { await this.save(cx); } catch {}
+    if (this.conflict) { this.closing = false; cx.notify(); return; } // leave it open to choose
+    closeOverlay(props().overlay);
+  }
+
+  // Herdr closes the window (layout switch, quit): save what is left.
+  close(cx) { if (!this.closing && this.dirty() && !this.conflict) return this.write(cx).catch(() => null); }
+
+  setMode(mode, cx) {
+    if (mode === this.mode) return;
+    if (mode === "preview") this.save(cx);
+    this.mode = mode;
+    this.armed = false;
+    if (mode === "edit") cx.timer.after(30, () => this.editor.focus());
+    else cx.timer.after(30, () => this.handle.focus());
+    cx.notify();
+  }
+
+  tool(action, cx) {
+    if (this.mode !== "edit") return;
+    const text = this.editor.value(), e = format(action, text, this.editor.selected_range());
+    if (!e) return;
+    this.editor.set_selected_range(e.range);
+    this.editor.replace(e.insert);
+    this.editor.set_selected_range(e.select);
+    this.editor.focus();
+    this.changed(cx);
+  }
+
+  command(c, cx) {
+    if (c === "save") return this.save(cx);
+    if (c === "toggle") return this.setMode(this.mode === "edit" ? "preview" : "edit", cx);
+    if (c === "bold" || c === "italic" || c === "link") return this.tool(c, cx);
+  }
+
+  remove(cx) {
+    if (!this.armed) {
+      this.armed = true;
+      cx.timer.after(ARM_MS, cx => { this.armed = false; cx.notify(); });
+      return cx.notify();
+    }
+    this.armed = false;
+    this.tick++; // no autosave after this
+    cx.spawn(async cx => {
+      const r = await exec("osascript", ["-l", "JavaScript", "-e", TRASH, "--", this.path]).catch(e => ({ code: 1, stderr: String(e) }));
+      if (r.code !== 0) { this.error = (r.stderr || "Could not move the note to the Trash").trim(); cx.notify(); return; }
+      closeOverlay(props().overlay);
+    });
+  }
+
+  render() {
+    const t = theme(), now = Date.now();
+    const stop = (_e, cx) => cx.stop_propagation();
+    const button = (id, label, { tip, on = false, kind = "plain", action }) => h_flex().id(id).h(28).px(10).flex_none().items_center().justify_center()
+      .rounded(R(7)).border_1().border_color(on ? t.accent : kind === "danger" ? t.blocked : kind === "primary" ? t.solid : t.input)
+      .bg(on ? t.selected : kind === "primary" ? t.solid : kind === "danger" ? `${t.blocked}22` : t.raised)
+      .text_color(kind === "primary" ? t.solid_foreground : kind === "danger" ? t.blocked : on ? t.foreground : t.muted)
+      .text_size(12).font_medium().cursor_pointer().hover(s => s.bg(on ? t.selected : t.hover).text_color(kind === "primary" ? t.solid_foreground : t.foreground))
+      .when(Boolean(tip), el => el.tooltip(tip))
+      .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); action(cx); }).child(label);
+    const edit = this.mode === "edit";
+    const title = this.title().trim() || (this.path ? titleOf(baseName(this.path)) : "New note");
+
+    const head = h_flex().h(52).px(18).gap(10).items_center().flex_none()
+      .child(edit
+        ? Input.new(this.titleInput).flex_1().h(34).px(10).rounded(R(8)).border_1()
+            .border_color(this.focusOn === "title" ? t.accent : t.input).bg(t.background).text_size(15).font_semibold().text_color(t.foreground)
+        : div().flex_1().min_w(0).text_size(16).font_semibold().truncate().child(title))
+      .child(div().flex_none().text_size(11.5).text_color(this.status === "Saved" ? t.done : t.dim).child(this.status))
+      .child(h_flex().flex_none().gap(0)
+        .child(button("nw-preview", "Preview", { tip: "Preview (Cmd+E)", on: !edit, action: cx => this.setMode("preview", cx) }))
+        .child(button("nw-edit", "Edit", { tip: "Edit (Cmd+E)", on: edit, action: cx => this.setMode("edit", cx) })))
+      .child(button("nw-save", "Save", { tip: "Save (Cmd+S)", kind: "primary", action: cx => this.save(cx) }))
+      .child(button("nw-close", "✕", { tip: "Close (Esc)", action: cx => this.finish(cx) }));
+
+    const toolbar = h_flex().h(40).px(18).gap(4).items_center().flex_none().children(TOOLS.map((tool, i) => tool
+      ? h_flex().id(`nw-tool-${tool[0]}`).h(26).min_w(30).px(7).items_center().justify_center().rounded(R(6))
+          .text_size(12).text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
+          .when(tool[0] === "bold", el => el.font_bold()).when(tool[0] === "italic", el => el.italic()).when(tool[0] === "strike", el => el.line_through())
+          .tooltip(tool[2]).on_mouse_down("left", stop)
+          .on_click((_e, cx) => { cx.stop_propagation(); this.tool(tool[0], cx); }).child(tool[1])
+      : div().id(`nw-sep-${i}`).w(1).h(18).mx(4).bg(t.border)));
+
+    const body = edit
+      ? div().id("nw-editor").flex_1().min_h(0).mx(18).py(10).rounded(R(8)).border_1().overflow_hidden()
+          .border_color(this.focusOn === "body" ? t.accent : t.input).bg(t.background)
+          .child(Editor.new(this.editor).size_full().text_size(13.5).text_color(t.foreground))
+      : div().id("nw-preview-box").flex_1().min_h(0).mx(18).px(22).py(16).rounded(R(8)).border_1().border_color(t.input).bg(t.background).overflow_hidden()
+          .child(this.text().trim()
+            ? TextView.markdown("nw-md", this.text()).raw_html(false).selectable(true).scrollable(true).size_full().text_size(14).text_color(t.foreground)
+                .on_link_click(url => { if (/^https?:\/\//i.test(url)) exec("/usr/bin/open", [url]).catch(() => null); })
+            : div().text_size(13).text_color(t.dim).child("Empty note. Press Edit (Cmd+E) to write."));
+
+    const conflict = this.conflict === null ? null
+      : h_flex().mx(18).mt(10).px(12).h(38).gap(8).items_center().flex_none().rounded(R(8)).border_1().border_color(t.working).bg(`${t.working}1f`)
+          .child(div().flex_1().text_size(12.5).text_color(t.foreground).child("This note changed on disk while you were editing."))
+          .child(button("nw-reload", "Reload", { tip: "Use the version on disk", action: cx => this.reload(cx) }))
+          .child(button("nw-overwrite", "Overwrite", { tip: "Keep your version", kind: "danger", action: cx => this.overwrite(cx) }));
+
+    const dates = this.path && this.created
+      ? `Created ${formatWhen(this.created)} · Edited ${relative(this.edited, now)}`
+      : "Not saved yet";
+    const foot = h_flex().h(52).px(18).gap(10).items_center().flex_none()
+      .when(Boolean(this.path), el => el.child(button("nw-delete", this.armed ? "Delete? Click again" : "Delete",
+        { tip: this.armed ? "Click again within 3 seconds to move it to the Trash" : "Move to Trash", kind: "danger", action: cx => this.remove(cx) })))
+      .when(Boolean(this.error), el => el.child(div().min_w(0).truncate().text_size(11.5).text_color(t.blocked).child(this.error)))
+      .child(div().flex_1())
+      .child(div().flex_none().text_size(11.5).text_color(t.dim).tooltip(this.edited ? `Edited ${formatWhen(this.edited)}` : "").child(dates));
+
+    const content = v_flex().id("note-window").track_focus(this.handle).size_full().pt(4).bg(t.popover).text_color(t.foreground)
+      .when(retro(), el => el.border_2().border_color(t.border))
+      .on_key_down((e, cx) => { if (e.key === "escape") { cx.stop_propagation(); this.finish(cx); } })
+      .child(head)
+      .when(edit, el => el.child(toolbar))
+      .child(div().h(edit ? 0 : 6).flex_none())
+      .child(body)
+      .when(Boolean(conflict), el => el.child(conflict))
+      .child(foot);
+
+    // Pressing anywhere does not move the window: it stays where it opened.
+    const root = div().id("note-window-root").size_full().relative().on_mouse_down("left", stop);
+    if (!retro()) return root.child(content);
+    return root
+      .child(div().absolute().left(6).top(6).right(0).bottom(0).bg(SHADOW[1]))
+      .child(div().absolute().left(3).top(3).right(3).bottom(3).bg(SHADOW[0]))
+      .child(div().absolute().left(0).top(0).right(6).bottom(6).child(content));
+  }
+}

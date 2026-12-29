@@ -301,7 +301,7 @@ export default class Tabs extends View {
       this.selectedIndex = active;
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
-    const enabled = [...new Set([...(shared("workspace.panels") ?? ["files", "changes"]), "todo", "tools"])];
+    const enabled = [...new Set([...(shared("workspace.panels") ?? ["files", "changes"]), "todo", "tools", "note"])];
     const windows = w?.platform === "windows";
     const rowWidth = (this.rowWidth ?? Infinity) / settings().zoom;
     const captions = w?.buttons ? 3 * (windows ? 28 : 22) + 2 * 8 + 16 : 0;
@@ -313,7 +313,7 @@ export default class Tabs extends View {
     const tabRoom = rowWidth - left - right - restore - captionWidth - 28;
     // Keep room for the active tab before giving any of it to the panels.
     const panelWidths = (enabled.includes("files") ? 64 : 0) + (enabled.includes("changes") ? 86 : 0) + 62 + (personal.gemini ? 82 : 0) + 70;
-    const iconWidths = enabled.filter(panel => panel === "files" || panel === "changes" || panel === "todo" || panel === "tools").length * 32 + (personal.gemini ? 32 : 0);
+    const iconWidths = enabled.filter(panel => panel === "files" || panel === "changes" || panel === "todo" || panel === "tools" || panel === "note").length * 32 + (personal.gemini ? 32 : 0);
     const panelLabels = false; // icons only (was: tabRoom >= 110 + panelWidths)
     const panelIcons = panelLabels || tabRoom >= 110 + iconWidths;
     const tabWidth = tabRoom - (panelLabels ? panelWidths : panelIcons ? iconWidths : 0);
@@ -447,6 +447,7 @@ export default class Tabs extends View {
         .when(panelIcons && enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
         .when(panelIcons, el => el.child(panelButton("todo", "Todo", "mods/utility-retro-todo/todo.svg")))
         .when(panelIcons, el => el.child(panelButton("tools", "Tools", "mods/utility-retro-tools/tools.svg")))
+        .when(panelIcons, el => el.child(panelButton("note", "Notes", "mods/utility-retro-note/note.svg")))
         .when(panelIcons && personal.gemini, el => el.child(h_flex().id("open-gemini").h(28).px(9).gap(6).flex_none().items_center().rounded(R(7))
           .accessibility_label("Gemini").when(!panelLabels, el => el.tooltip("Open Gemini"))
           .text_size(12.5).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground))

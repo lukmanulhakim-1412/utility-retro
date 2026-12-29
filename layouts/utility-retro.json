@@ -378,6 +378,16 @@
                                   "bare": true
                                 }
                               }
+                            },
+                            {
+                              "id": "note",
+                              "type": "block",
+                              "content": {
+                                "mod": "utility-retro-note",
+                                "props": {
+                                  "bare": true
+                                }
+                              }
                             }
                           ],
                           "active": "files",
@@ -548,10 +558,10 @@
     12,
     16
   ],
+  "preview": "layouts/utility-retro.svg",
   "terminal_menu": "utility-retro-menu",
   "link_handlers": [
     "editor-links"
   ],
-  "toast": "utility-retro-toast",
-  "preview": "layouts/utility-retro.svg"
+  "toast": "utility-retro-toast"
 }

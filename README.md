@@ -2,7 +2,7 @@
 
 A square, dark Retro layout for [Herdr](https://herdr.dev) with work tools built in: spaces and
 agents in one sidebar tree, a seven-segment clock, an AI usage meter (Claude, Codex, Kiro and more),
-a Files panel with icons and file operations, a Todo list, a Tools launcher, a Git panel and a file
+a Files panel with icons and file operations, a Todo list, Markdown notes, a Tools launcher, a Git panel and a file
 editor that previews Markdown, images and PDFs. Warm charcoal panels, a chartreuse accent and hard
 two-step shadows instead of blur.
 
@@ -39,10 +39,11 @@ two-step shadows instead of blur.
 | **Sidebar** (268 px, folds to a rail) | Spaces grouped by machine, each with its agents and helpers in a tree. Agent rows are tinted by state: green done, blue needs you, red failed. Fold a space to see only its most urgent state and agent count. |
 | **Clock** | Seven-segment 12-hour clock with blinking colon, seconds, AM/PM and the date, for full-screen work without the menu bar. Stacks vertically when the sidebar is folded. |
 | **Agent usage** | Plan limits and use for Claude, Codex, Copilot, Mistral, Kiro, OpenCode and Antigravity. `cmd-shift-u` opens the full dashboard. |
-| **Tab bar** | Square tabs with a hard shadow on the active one, and icon buttons for the Files, Changes (Git), Todo and Tools panels. |
+| **Tab bar** | Square tabs with a hard shadow on the active one, and icon buttons for the Files, Changes (Git), Todo, Tools and Notes panels. |
 | **Files panel** | Material file icons, multi-select (shift, cmd), rename, new file/folder, copy/cut/paste, drag and drop, delete with confirm, copy path. Double-click opens a file in the editor. |
 | **Git panel** | Status, stage and unstage, commit, push and pull, branches, history graph, diffs. It can write a commit message with Claude, Codex, Copilot or Kiro when you click the sparkle. |
 | **Todo panel** | One list for all spaces: deadlines (picked with day/month/year/hour/minute dropdowns), priority (low/medium/high), notes. Overdue items turn red. |
+| **Notes panel** | Markdown notes in `~/Notes` (one `YYYY-MM-DD Title.md` file each), newest edit first, with search. A note opens in a fixed 880×700 window in Preview; Edit has a toolbar (H1, H2, bold, italic, strikethrough, code, code block, link, lists, checklist, quote). Saves a second after you stop typing, plus Save. Delete takes two clicks and moves the file to the Trash. |
 | **Tools panel** | Links to the web tools you use, in categories, each opened in a chosen browser and profile (Brave, Chrome, Arc, Safari, Firefox or the default). |
 | **Editor** | Opens beside the terminal when you double-click a file or cmd-click a path in terminal output. Edits text with syntax colors, previews Markdown, CSV, SVG, HTML, images and PDFs. |
 | **Pane frames** | 2 px borders, a 2 px accent border on the focused pane, other panes dimmed (veil 0.3). |
@@ -132,6 +133,7 @@ a block to your own layout (clone a shipped layout first: `herdr-app do layout.c
 | Clock | `utility-retro-clock` | `{ "id": "clock", "type": "block", "size": { "px": 76 }, "content": { "mod": "utility-retro-clock" } }` in a column with id `sidebar`. Keep the id `clock`: the clock resizes its own block. |
 | Agent usage | `agent-usage` | `{ "id": "usage-side", "type": "block", "size": { "px": 62 }, "content": { "mod": "agent-usage", "props": { "role": "side" } } }`, and the key `"cmd-shift-u": "mod.open:agent-usage"` |
 | Todo | `utility-retro-todo`, `utility-retro-todo-detail` | `{ "id": "todo", "type": "block", "content": { "mod": "utility-retro-todo" } }` |
+| Notes | `utility-retro-note`, `utility-retro-note-window` | `{ "id": "note", "type": "block", "content": { "mod": "utility-retro-note" } }`, and the `mod:utility-retro-note-window` sections of `keys.json` |
 | Tools | `utility-retro-tools`, `utility-retro-tools-form`, `utility-retro-tools-menu` | `{ "id": "tools", "type": "block", "content": { "mod": "utility-retro-tools" } }` |
 | Files | `utility-retro-files`, `utility-retro-files-menu`, `utility-retro-files-dialog` (and `file-editor` to open files) | set your Files block's `"content": { "mod": "utility-retro-files" }` |
 | Editor | `file-editor`, `editor-links` | `"link_handlers": ["editor-links"]` at the layout root, and the `mod:file-editor` sections of `keys.json` |
@@ -170,6 +172,9 @@ and the text of `~/.config/herdr-app/layouts/layout.error` if there is one.
 | Key | Where | Does |
 |---|---|---|
 | `cmd-shift-u` | anywhere | Agent usage dashboard |
+| `cmd-e` | note window | switch between Preview and Edit |
+| `cmd-b`, `cmd-i`, `cmd-k`, `cmd-s` | note window | bold, italic, link, save |
+| `esc` | note window | save and close |
 | `cmd-s`, `cmd-f`, `cmd-alt-f`, `cmd-g` | editor | save, find, replace, next match |
 | `cmd-shift-v` | editor | toggle preview (Markdown, CSV, SVG, HTML) |
 | `cmd-\`, `cmd-alt-\` | editor | split the editor, focus the other side |
@@ -180,7 +185,7 @@ and the text of `~/.config/herdr-app/layouts/layout.error` if there is one.
 | `cmd-alt-c`, `cmd-alt-shift-c` | Files | copy path, copy relative path |
 | `cmd-a`, `enter`, arrows, `shift`+arrows, `esc` | Files | select all, open, move, extend the selection, clear |
 
-The editor keys live in `keys.json` (sections `mod:file-editor` and `mod:file-editor > Input`). The
+The editor and note keys live in `keys.json` (sections `mod:file-editor`, `mod:utility-retro-note-window` and their `> Input` twins). The
 Files keys are built into the panel.
 
 ## What it runs on your Mac
@@ -196,6 +201,7 @@ None of the mods send data anywhere by themselves. Programs they start:
 | `agent-usage` | `node` with its own `collect.mjs`, which reads the agents' local session files; `kiro-cli chat --no-interactive /usage` at most every 10 minutes | the agent CLIs talk to their own services |
 | `file-editor` | `sh`, `git`, `find`; `pdfinfo`/`pdftoppm`, `soffice`, `python3`, `sips` for previews, in its own cache folder | no |
 | `git-panel`, `git-diff` | `git`; `gh`/`glab` when you open pull requests; `claude`/`codex`/`copilot`/`kiro-cli` only when you ask for a commit message (they get the staged diff) | `git push`/`pull`/`fetch` and those CLIs |
+| `utility-retro-note`, `-note-window` | `mkdir`, `find` and `stat` in `~/Notes`, `mv` to rename a note, `osascript` to move one to the Trash, `open` for links you click | no |
 | `utility-retro-clock`, `-todo`, `-sheet-pane`, `-toast` | nothing | no |
 
 ## Limits
@@ -254,7 +260,7 @@ cd utility-retro && ./uninstall.sh
 - Removes only the files `install.sh` added, and puts back anything it replaced.
 - Removes only the keys and settings it added.
 
-Saved data (your todos and tools links in `~/.config/herdr-app/data/`) stays.
+Saved data (your todos and tools links in `~/.config/herdr-app/data/`, your notes in `~/Notes`) stays.
 
 Removing it by hand: delete `layouts/utility-retro.*`, `themes/utility-retro.json`, the `mods/` folders
 listed in `manifest.txt`, and this repo's keys from `keys.json`.

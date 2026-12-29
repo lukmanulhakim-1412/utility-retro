@@ -49,6 +49,10 @@ powertools() { notice "$1" "This mod is a copy of \`$1\` from Herdr Power Tools,
 https://github.com/stefanoginella/herdr-powertools, Copyright 2026 Stefano Ginella,
 licensed under the Apache License, Version 2.0 (see LICENSE at the repo root).
 $2"; }
+notice utility-retro-note-window "model.js (copied in utility-retro-note) adapts lines, wordAt, wrap, link and list from
+mods/file-editor/edit.js of Herdr Power Tools, https://github.com/stefanoginella/herdr-powertools,
+Copyright 2026 Stefano Ginella, Apache License, Version 2.0 (see LICENSE at the repo root)."
+cp "$REPO/mods/utility-retro-note-window/NOTICE" "$REPO/mods/utility-retro-note/NOTICE"
 powertools agent-usage "Modified: Kiro added as an agent (usage history from ~/.kiro/sessions, monthly quota from
 \`kiro-cli /usage\`, kiro.svg), Claude and Kiro checks every 10 minutes, square corners (style.js)."
 powertools file-editor "Modified: square corners for the Retro look (style.js)."

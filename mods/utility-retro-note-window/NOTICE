@@ -1,0 +1,3 @@
+model.js (copied in utility-retro-note) adapts lines, wordAt, wrap, link and list from
+mods/file-editor/edit.js of Herdr Power Tools, https://github.com/stefanoginella/herdr-powertools,
+Copyright 2026 Stefano Ginella, Apache License, Version 2.0 (see LICENSE at the repo root).
