@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   cleanTitle, fileName, datePrefix, titleOf, uniqueName, parseStat, sortNotes, matches, snippet,
-  formatWhen, relative, wrap, link, list, heading, quote, codeBlock, format, apply,
+  formatWhen, relative, wrap, link, list, heading, quote, codeBlock, format, apply, continued,
 } from "./model.js";
 
 const run = (text, sel, action) => { const e = format(action, text, sel); return { text: apply(text, e), select: e.select }; };
@@ -110,4 +110,15 @@ test("code blocks", () => {
   assert.deepEqual(r.select, { start: 4, end: 4 });
   assert.equal(format("nope", "", { start: 0, end: 0 }), null);
   assert.ok(heading && quote && wrap && list);
+});
+
+test("Enter continues lists", () => {
+  const enter = (before, at) => { const text = before.slice(0, at) + "\n" + before.slice(at); const e = continued(before, text, at + 1); return e ? apply(text, e) : text; };
+  assert.equal(enter("1. a", 4), "1. a\n2. ");
+  assert.equal(enter("1. a\n2. b", 4), "1. a\n2. \n3. b");
+  assert.equal(enter("- a", 3), "- a\n- ");
+  assert.equal(enter("- [x] a", 7), "- [x] a\n- [ ] ");
+  assert.equal(enter("> a", 3), "> a\n> ");
+  assert.equal(enter("1. a\n2. ", 8), "1. a\n");
+  assert.equal(enter("plain", 5), "plain\n");
 });

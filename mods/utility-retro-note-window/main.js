@@ -6,7 +6,7 @@ import { R, retro } from "./style.js";
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Editor, EditorState, TextView } from "gpui-base";
 import { props, closeOverlay, theme, exec, home, readTextFile, writeTextFile, nextCommand, checking } from "herdr";
-import { cleanTitle, fileName, datePrefix, titleOf, uniqueName, baseName, dirName, dayOf, formatWhen, relative, format, parseStat } from "./model.js";
+import { cleanTitle, fileName, datePrefix, titleOf, uniqueName, baseName, dirName, dayOf, formatWhen, relative, format, parseStat, continued } from "./model.js";
 
 const AUTOSAVE_MS = 1000;
 const ARM_MS = 3000;
@@ -43,7 +43,9 @@ export default class NoteWindow extends View {
     this.titleInput.on("submit", () => this.editor.focus());
     this.editor = EditorState.new({ language: "markdown", line_numbers: false, folding: false, value: "" });
     this.editor.set_soft_wrap(true);
-    this.editor.on("change", (_e, cx) => this.changed(cx));
+    this.prev = this.cur = "";
+    this.editor.on("change", (_e, cx) => { this.prev = this.cur; this.cur = this.editor.value(); this.changed(cx); });
+    this.editor.on("submit", (e, cx) => this.entered(e, cx));
     this.editor.on("focus", (_e, cx) => { this.focusOn = "body"; cx.notify(); });
 
     this.load(cx);
@@ -60,6 +62,7 @@ export default class NoteWindow extends View {
     if (text === null) { this.error = "This note is gone."; cx.notify(); return; }
     this.loading = true;
     this.editor.set_value(text);
+    this.prev = this.cur = text;
     this.loading = false;
     this.saved = { title: titleOf(baseName(this.path)), text };
     await this.stat(cx);
@@ -89,8 +92,17 @@ export default class NoteWindow extends View {
   }
 
   // Saves are queued so a rename and a write never overlap.
+  // A context from a key, click or timer is only good until it returns, so the work runs in a
+  // task of its own (an AsyncContext stays valid across awaits).
   save(cx) {
-    this.queue = this.queue.then(() => this.write(cx)).catch(e => { this.status = ""; this.error = String(e?.message ?? e); cx.notify(); });
+    const prev = this.queue;
+    let done;
+    this.queue = new Promise(r => { done = r; });
+    cx.spawn(async acx => {
+      await prev;
+      try { await this.write(acx); } catch (e) { this.status = ""; this.error = String(e?.message ?? e); acx.notify(); }
+      done();
+    });
     return this.queue;
   }
 
@@ -140,8 +152,9 @@ export default class NoteWindow extends View {
     this.conflict = null;
     this.loading = true; this.editor.set_value(disk); this.loading = false;
     this.saved = { ...this.saved, text: disk };
+    this.prev = this.cur = disk;
     this.status = "Reloaded";
-    this.stat(cx);
+    cx.spawn(acx => this.stat(acx));
   }
 
   overwrite(cx) {
@@ -150,12 +163,15 @@ export default class NoteWindow extends View {
     this.save(cx);
   }
 
-  async finish(cx) {
+  finish(cx) {
     if (this.closing) return;
     this.closing = true;
-    try { await this.save(cx); } catch {}
-    if (this.conflict) { this.closing = false; cx.notify(); return; } // leave it open to choose
-    closeOverlay(props().overlay);
+    const saving = this.save(cx);
+    cx.spawn(async acx => {
+      await saving;
+      if (this.conflict) { this.closing = false; acx.notify(); return; } // leave it open to choose
+      closeOverlay(props().overlay);
+    });
   }
 
   // Herdr closes the window (layout switch, quit): save what is left.
@@ -179,6 +195,19 @@ export default class NoteWindow extends View {
     this.editor.replace(e.insert);
     this.editor.set_selected_range(e.select);
     this.editor.focus();
+    this.changed(cx);
+  }
+
+  // Enter in a list item starts the next one (2., - , - [ ], > ); Enter on an empty item ends the list.
+  entered(e, cx) {
+    if (e?.shift || e?.secondary) return;
+    const sel = this.editor.selected_range();
+    if (sel.start !== sel.end) return;
+    const edit = continued(this.prev, this.cur, sel.start);
+    if (!edit) return;
+    this.editor.set_selected_range(edit.range);
+    this.editor.replace(edit.insert);
+    this.editor.set_selected_range(edit.select);
     this.changed(cx);
   }
 
