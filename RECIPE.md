@@ -109,6 +109,11 @@ When the sidebar is narrower than 160 px it becomes a rail:
     - The footer shows "Created 29 Dec 2026, 17:55 · Edited 2m ago" (from the file's birth and change
       times) and Delete: the first click turns it into "Delete? Click again" for 3 s, the second moves the
       file to the Trash. "+ New" opens an empty note in Edit; closing it empty leaves no file.
+  - **Tools**: a list of DevOps tools (icon, name, one line about it); clicking a row opens that tool's
+    window. **Base64** (820×540, centered, draggable, Esc closes): Encode | Decode switch, then two equal
+    columns with a title, a character count and Copy ("✓ Copied" for 1.5 s); the left one also has Clear.
+    The result updates as you type and is read-only. Switching the mode moves the result into the input.
+    Bad Base64 turns the result frame red and shows the reason below.
   - **Bookmarks**: a link opens in its chosen browser and profile. The "⋯" button edits or deletes it, and
     the gear edits categories and profiles.
   - **Editor**: cmd-click a path in a terminal, or double-click in Files, to open the file beside the
@@ -213,7 +218,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
 
 ## Done when
 
-- `herdr-app check mods/<name>` passes for each of the 25 mod folders in `manifest.txt`.
+- `herdr-app check mods/<name>` passes for each of the 26 mod folders in `manifest.txt`.
 - `herdr-app do layout.switch --name utility-retro` shows the layout, and `layouts/layout.error`
   and `keys.error` are empty or absent.
 - The sidebar lists every space under its machine, with agents and helpers under their space on tree
@@ -231,5 +236,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
 - A todo added with "+" is due today 23:59 and survives a restart.
 - "+ New" in Notes, a title and some text make `~/herdr-utility-retro/notes/<today> <title>.md` within a second; it opens in
   Preview next time, and Delete clicked twice moves it to the Trash.
+- Tools > Base64: typing `Halo, dunia!` in Encode shows `SGFsbywgZHVuaWEh`; Decode turns it back, and Copy puts it
+  on the clipboard.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.

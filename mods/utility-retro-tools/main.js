@@ -1,22 +1,40 @@
-import { R } from "./style.js";
-// Tools panel: DevOps tools. A placeholder for now: the header and an empty list.
-// The content comes later; keep the panel shell (header 40 px, divider, list) like Notes and Todo.
+import { R, frameProps } from "./style.js";
+// Tools panel: DevOps tools. Each row opens that tool in its own window (a mod of its own).
+// Add a tool: one entry in TOOLS, its mod folder `utility-retro-tool-<id>`, and its icon here.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme } from "herdr";
+import { theme, openOverlay } from "herdr";
+
+export const TOOLS = [
+  { id: "base64", name: "Base64", about: "Encode and decode text", icon: "mods/utility-retro-tools/base64.svg",
+    window: { width: 820, height: 540 } },
+];
 
 export default class Tools extends View {
+  open(tool) {
+    const mod = `utility-retro-tool-${tool.id}`;
+    openOverlay({ mod, kind: "window", key: mod, ...tool.window, props: {}, ...frameProps() });
+  }
+
   render() {
     const t = theme();
+    const row = tool => h_flex().id(`tool-${tool.id}`).h(52).px(12).gap(10).items_center().cursor_pointer()
+      .border_b_1().border_color(t.border)
+      .hover(s => s.bg(t.hover)).on_click(() => this.open(tool))
+      .child(div().size(32).flex_none().flex().items_center().justify_center().rounded(R(8)).border_1().border_color(t.input).bg(t.raised)
+        .child(svg(tool.icon).size(16).text_color(t.accent)))
+      .child(v_flex().flex_1().min_w(0)
+        .child(div().text_size(12.8).font_medium().truncate().child(tool.name))
+        .child(div().text_size(11.5).text_color(t.dim).truncate().child(tool.about)))
+      .child(div().text_size(13).text_color(t.dim).child("›"));
+
     return v_flex().size_full().bg(t.background).text_color(t.foreground)
       .child(h_flex().h(40).px(12).gap(8).items_center().flex_none()
         .child(div().text_size(13).font_semibold().child("Tools"))
-        .child(div().text_size(11.5).text_color(t.dim).child("DevOps")))
+        .child(div().text_size(11.5).text_color(t.dim).child("DevOps"))
+        .child(div().flex_1())
+        .child(div().text_size(11.5).text_color(t.dim).child(`${TOOLS.length} ${TOOLS.length === 1 ? "tool" : "tools"}`)))
       .child(div().h(1).w_full().bg(t.border).flex_none())
-      .child(v_flex().flex_1().items_center().justify_center().gap(10).px(16)
-        .child(div().size(44).flex().items_center().justify_center().rounded(R(10)).border_1().border_color(t.input).bg(t.raised)
-          .child(svg("mods/utility-retro-tools/tools.svg").size(22).text_color(t.accent)))
-        .child(div().text_size(12.5).text_color(t.muted).child("DevOps tools are coming"))
-        .child(div().text_size(11.5).text_color(t.dim).child("Nothing here yet.")));
+      .child(v_flex().id("tools-list").flex_1().min_h(0).overflow_y_scroll().children(TOOLS.map(row)));
   }
 }
