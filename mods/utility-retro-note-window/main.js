@@ -3,7 +3,7 @@ import { R, retro } from "./style.js";
 // Props: { path } for a note in ~/Notes, or { new: true, dir } for a new one (made on first save).
 // Saves itself a second after the last change, and on Save, Cmd+S, Preview and close.
 // Keys (keys.json "mod:utility-retro-note-window"): bold, italic, link, toggle, save.
-import { View, div } from "gpui-kit";
+import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Editor, EditorState, TextView } from "gpui-base";
 import { props, closeOverlay, theme, exec, home, readTextFile, writeTextFile, nextCommand, checking } from "herdr";
 import { cleanTitle, fileName, datePrefix, titleOf, uniqueName, baseName, dirName, dayOf, formatWhen, relative, format, parseStat, continued } from "./model.js";
@@ -11,11 +11,12 @@ import { cleanTitle, fileName, datePrefix, titleOf, uniqueName, baseName, dirNam
 const AUTOSAVE_MS = 1000;
 const ARM_MS = 3000;
 const SHADOW = ["#a8b520", "#5c6412"]; // the Retro hard shadow, 3 px each
+// Toolbar groups: [action, tooltip]. Icons are mods/utility-retro-note-window/icons/<action>.svg (Lucide, ISC).
 const TOOLS = [
-  ["h1", "H1", "Heading 1"], ["h2", "H2", "Heading 2"], null,
-  ["bold", "B", "Bold (Cmd+B)"], ["italic", "I", "Italic (Cmd+I)"], ["strike", "S", "Strikethrough"], null,
-  ["code", "<>", "Inline code"], ["codeblock", "```", "Code block"], ["link", "Link", "Link (Cmd+K)"], null,
-  ["bullets", "• List", "Bullet list"], ["numbers", "1. List", "Numbered list"], ["tasks", "☐ Tasks", "Checklist"], ["quote", "❝", "Quote"],
+  [["h1", "Heading 1"], ["h2", "Heading 2"]],
+  [["bold", "Bold (Cmd+B)"], ["italic", "Italic (Cmd+I)"], ["strike", "Strikethrough"]],
+  [["code", "Inline code"], ["codeblock", "Code block"], ["link", "Link (Cmd+K)"]],
+  [["bullets", "Bullet list"], ["numbers", "Numbered list"], ["tasks", "Checklist"], ["quote", "Quote"]],
 ];
 const TRASH = 'function run(argv){ObjC.import("Foundation");var fm=$.NSFileManager.defaultManager;var ok=fm.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(argv[0]),null,null);if(!ok)throw new Error("Could not move to Trash");return "ok"}';
 
@@ -272,13 +273,18 @@ export default class NoteWindow extends View {
       .child(button("nw-save", "Save", { tip: "Save (Cmd+S)", kind: "primary", action: cx => this.save(cx) }))
       .child(button("nw-close", "✕", { tip: "Close (Esc)", action: cx => this.finish(cx) }));
 
-    const toolbar = h_flex().h(40).px(18).gap(4).items_center().flex_none().children(TOOLS.map((tool, i) => tool
-      ? h_flex().id(`nw-tool-${tool[0]}`).h(26).min_w(30).px(7).items_center().justify_center().rounded(R(6))
-          .text_size(12).text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
-          .when(tool[0] === "bold", el => el.font_bold()).when(tool[0] === "italic", el => el.italic()).when(tool[0] === "strike", el => el.line_through())
-          .tooltip(tool[2]).on_mouse_down("left", stop)
-          .on_click((_e, cx) => { cx.stop_propagation(); this.tool(tool[0], cx); }).child(tool[1])
-      : div().id(`nw-sep-${i}`).w(1).h(18).mx(4).bg(t.border)));
+    // Groups of square icon buttons, each group one bordered strip, like a segmented control.
+    const toolButton = ([action, tip], last) => h_flex().id(`nw-tool-${action}`).size(30).flex_none().items_center().justify_center()
+      .when(!last, el => el.border_r_1().border_color(t.input))
+      .text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.accent))
+      .tooltip(tip).on_mouse_down("left", stop)
+      .on_click((_e, cx) => { cx.stop_propagation(); this.tool(action, cx); })
+      .child(svg(`mods/utility-retro-note-window/icons/${action}.svg`).size(15));
+    const toolbar = h_flex().h(46).px(18).gap(8).items_center().flex_none()
+      .children(TOOLS.map((group, g) => h_flex().id(`nw-tools-${g}`).flex_none().rounded(R(6)).border_1().border_color(t.input).bg(t.raised).overflow_hidden()
+        .children(group.map((tool, i) => toolButton(tool, i === group.length - 1)))))
+      .child(div().flex_1())
+      .child(div().flex_none().text_size(11).text_color(t.dim).child("Markdown"));
 
     const body = edit
       ? div().id("nw-editor").flex_1().min_h(0).mx(18).py(10).rounded(R(8)).border_1().overflow_hidden()

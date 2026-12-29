@@ -36,6 +36,9 @@ Herdr Power Tools (https://github.com/stefanoginella/herdr-powertools)
     Markdown helpers lines, wordAt, wrap, link and list from file-editor's edit.js.
   Herdr Power Tools itself includes files derived from Herdr (Apache License, Version 2.0).
 
+Lucide (https://lucide.dev), ISC License
+  - mods/utility-retro-note-window/icons/*.svg are copies of Lucide icons.
+
 Material Icon Theme (https://github.com/material-extensions/vscode-material-icon-theme)
   Copyright (c) 2025 Material Extensions, MIT License
   - mods/utility-retro-files/mi/*.svg are unmodified copies of its icons, and
