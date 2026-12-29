@@ -32,6 +32,7 @@ export default class NoteWindow extends View {
     this.error = "";
     this.conflict = null; // the text on disk when it changed under us
     this.armed = false;
+    this.picked = "";
     this.focusOn = "";
     this.handle = cx.focus_handle();
     this.queue = Promise.resolve();
@@ -211,7 +212,21 @@ export default class NoteWindow extends View {
     this.changed(cx);
   }
 
+  // Cmd+C: the selected text (preview selection, or the editor's), else nothing.
+  // The Copy button copies the selection, or the whole note when nothing is selected.
+  copy(cx, whole = false) {
+    let text = "";
+    if (this.mode === "preview") text = this.picked ?? "";
+    else { const r = this.editor.selected_range(); text = this.editor.value().slice(r.start, r.end); }
+    if (!text && whole) text = this.text();
+    if (!text) return;
+    cx.write_to_clipboard(text);
+    this.status = text === this.text() ? "Copied note" : "Copied";
+    cx.notify();
+  }
+
   command(c, cx) {
+    if (c === "copy") return this.copy(cx);
     if (c === "save") return this.save(cx);
     if (c === "toggle") return this.setMode(this.mode === "edit" ? "preview" : "edit", cx);
     if (c === "bold" || c === "italic" || c === "link") return this.tool(c, cx);
@@ -269,11 +284,15 @@ export default class NoteWindow extends View {
       ? div().id("nw-editor").flex_1().min_h(0).mx(18).py(10).rounded(R(8)).border_1().overflow_hidden()
           .border_color(this.focusOn === "body" ? t.accent : t.input).bg(t.background)
           .child(Editor.new(this.editor).size_full().text_size(13.5).text_color(t.foreground))
-      : div().id("nw-preview-box").flex_1().min_h(0).mx(18).px(22).py(16).rounded(R(8)).border_1().border_color(t.input).bg(t.background).overflow_hidden()
-          .child(this.text().trim()
-            ? TextView.markdown("nw-md", this.text()).raw_html(false).selectable(true).scrollable(true).size_full().text_size(14).text_color(t.foreground)
-                .on_link_click(url => { if (/^https?:\/\//i.test(url)) exec("/usr/bin/open", [url]).catch(() => null); })
-            : div().text_size(13).text_color(t.dim).child("Empty note. Press Edit (Cmd+E) to write."));
+      // The text view is not scrollable itself (a scrolling one takes the drag), so a drag selects text;
+      // the box around it scrolls.
+      : div().id("nw-preview-box").flex_1().min_h(0).mx(18).rounded(R(8)).border_1().border_color(t.input).bg(t.background).overflow_hidden()
+          .child(v_flex().id("nw-preview-scroll").size_full().px(22).py(16).overflow_y_scrollbar().mode("hover")
+            .child(this.text().trim()
+              ? TextView.markdown("nw-md", this.text()).raw_html(false).selectable(true).w_full().text_size(14).text_color(t.foreground)
+                  .on_selection_change(sel => { this.picked = sel?.text ?? ""; })
+                  .on_link_click(url => { if (/^https?:\/\//i.test(url)) exec("/usr/bin/open", [url]).catch(() => null); })
+              : div().text_size(13).text_color(t.dim).child("Empty note. Press Edit (Cmd+E) to write.")));
 
     const conflict = this.conflict === null ? null
       : h_flex().mx(18).mt(10).px(12).h(38).gap(8).items_center().flex_none().rounded(R(8)).border_1().border_color(t.working).bg(`${t.working}1f`)
@@ -289,6 +308,7 @@ export default class NoteWindow extends View {
         { tip: this.armed ? "Click again within 3 seconds to move it to the Trash" : "Move to Trash", kind: "danger", action: cx => this.remove(cx) })))
       .when(Boolean(this.error), el => el.child(div().min_w(0).truncate().text_size(11.5).text_color(t.blocked).child(this.error)))
       .child(div().flex_1())
+      .child(button("nw-copy", "Copy", { tip: "Copy the selected text, or the whole note (Cmd+C)", action: cx => this.copy(cx, true) }))
       .child(div().flex_none().text_size(11.5).text_color(t.dim).tooltip(this.edited ? `Edited ${formatWhen(this.edited)}` : "").child(dates));
 
     const content = v_flex().id("note-window").track_focus(this.handle).size_full().pt(4).bg(t.popover).text_color(t.foreground)
