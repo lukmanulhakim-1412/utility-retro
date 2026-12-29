@@ -388,6 +388,16 @@
                                   "bare": true
                                 }
                               }
+                            },
+                            {
+                              "id": "tools",
+                              "type": "block",
+                              "content": {
+                                "mod": "utility-retro-tools",
+                                "props": {
+                                  "bare": true
+                                }
+                              }
                             }
                           ],
                           "active": "files",

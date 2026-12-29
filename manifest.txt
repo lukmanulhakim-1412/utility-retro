@@ -26,6 +26,7 @@ mods/utility-retro-bookmark-menu/
 mods/utility-retro-clock/
 mods/utility-retro-note/
 mods/utility-retro-note-window/
+mods/utility-retro-tools/
 mods/agent-usage/
 mods/file-editor/
 mods/editor-links/

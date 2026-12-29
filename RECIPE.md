@@ -3,7 +3,7 @@
 A dark, square Herdr layout for working with coding agents on a Mac. On the left, one sidebar
 tree shows the spaces and their agents, and below it a chartreuse seven-segment clock and an AI usage
 meter. On the right, the terminals sit on a charcoal card with a hard two-step shadow, under a tab bar
-with icon buttons for the Files, Git, Todo, Bookmarks and Notes panels. Those panels open on a second shadowed
+with icon buttons for the Files, Git, Todo, Bookmarks, Notes and Tools panels. Those panels open on a second shadowed
 card. Nothing is rounded and nothing blurs.
 
 ![Utility Retro](preview.png)
@@ -40,7 +40,7 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
     and a hard shadow of two 3 px steps (`#a8b520`, then `#5c6412`) down and right.
   - The close button is an 18 px bordered square in muted brick red (`#9c4a3c`, icon `#c0705f`), and
     "+" is a 24 px bordered square.
-  - On the right are icon-only buttons for Files, Changes, Todo, Bookmarks and Notes. The open panel's button has a
+  - On the right are icon-only buttons for Files, Changes, Todo, Bookmarks, Notes and Tools. The open panel's button has a
     2 px accent border and the same hard shadow.
 - **Main card**: the active tab's panes on `background`, each with a 2 px border.
   - The focused pane has a 2 px accent border, even when it is alone.
@@ -50,7 +50,7 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
   - The card has the two-step hard shadow, built from layout rows and columns (3 px `#a8b520`, then 3 px
     `#5c6412`).
 - **Side panel** (374 px incl. shadow, 280 to 900, hidden until a panel button is clicked): a stack of
-  Files, Changes (Git panel), Todo, Bookmarks and Notes inside a 2 px border, with the same hard shadow. Each panel
+  Files, Changes (Git panel), Todo, Bookmarks, Notes and Tools inside a 2 px border, with the same hard shadow. Each panel
   is bare (no own frame).
 
 When the sidebar is narrower than 160 px it becomes a rail:
@@ -211,7 +211,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
 
 ## Done when
 
-- `herdr-app check mods/<name>` passes for each of the 24 mod folders in `manifest.txt`.
+- `herdr-app check mods/<name>` passes for each of the 25 mod folders in `manifest.txt`.
 - `herdr-app do layout.switch --name utility-retro` shows the layout, and `layouts/layout.error`
   and `keys.error` are empty or absent.
 - The sidebar lists every space under its machine, with agents and helpers under their space on tree
