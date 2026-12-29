@@ -2,7 +2,7 @@ import { R, retro } from "./style.js";
 import { personal } from "./personal.js";
 import { View, div, svg, image, PathBuilder, Background } from "gpui-kit";
 import { Button, h_flex, v_flex, ScrollHandle } from "gpui-base";
-import { exec, notify, agents, spaces, panes, checking, run, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, settings, home } from "herdr";
+import { exec, notify, spaces, panes, checking, run, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, settings } from "herdr";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
 
 
@@ -51,8 +51,6 @@ function savedPanels() {
   return {};
 }
 
-const notifier = () => `${home()}/Applications/HerdrNotifier.app/Contents/MacOS/HerdrNotifier`;
-
 export default class Tabs extends View {
   init(_props, cx) {
     // Opened as the popup listing tabs scrolled out of view.
@@ -67,42 +65,6 @@ export default class Tabs extends View {
     this.shown = [];
     this.widths = new Map();
     this.edges = { left: [], right: [] };
-    this.watchAgents(cx);
-  }
-
-  // macOS notification when an agent finishes or needs you while Herdr is not the active window.
-  watchAgents(cx) {
-    const seen = new Map();
-    const scan = () => {
-      const active = window()?.active !== false;
-      const list = agents();
-      if (seen.size > list.length) {
-        const live = new Set(list.map(a => a.address));
-        for (const k of seen.keys()) if (!live.has(k)) seen.delete(k);
-      }
-      for (const a of list) {
-        const key = a.status;
-        const before = seen.get(a.address);
-        seen.set(a.address, key);
-        if (before === undefined || before === key || active) continue;
-        if (key !== "done" && key !== "blocked") continue;
-        const title = `${a.space_name} · ${a.tab_name || a.tab_index + 1}`;
-        const body = key === "done" ? "Agent finished" : "Agent needs your input";
-        // HerdrNotifier (tools/herdr-notifier): a click brings Herdr forward and focuses the agent's pane.
-        // If it is missing or not allowed to notify, fall back to osascript, whose banner opens Script Editor.
-        const viaNotifier = personal.notifier
-          ? exec(notifier(), [title, body, String(a.pane ?? "")]).then(r => { if (r.code !== 0) throw new Error("notifier"); })
-          : Promise.reject(new Error("notifier off"));
-        viaNotifier.catch(() => exec("/usr/bin/osascript", [
-          "-e", "on run argv",
-          "-e", "display notification (item 2 of argv) with title (item 1 of argv) sound name \"Glass\"",
-          "-e", "end run",
-          title, body,
-        ]).catch(() => null));
-      }
-    };
-    scan();
-    cx.timer.every(2000, scan);
   }
 
   // The scroll position only settles after layout: look once things have moved.

@@ -27,8 +27,7 @@ done < "$REPO/manifest.txt"
 cat > "$REPO/mods/utility-retro-tabs/personal.js" <<'JS'
 // Personal switches. Off in the public repo; set them in your own copy.
 // gemini: a tab-bar button that opens the Gemini app (needs Accessibility to center it).
-// notifier: post notifications through ~/Applications/HerdrNotifier.app (else osascript).
-export const personal = { gemini: false, notifier: false };
+export const personal = { gemini: false };
 JS
 cat > "$REPO/mods/utility-retro-side/personal.js" <<'JS'
 // Personal switches. Change localName to call this computer something else in the sidebar.

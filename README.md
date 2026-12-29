@@ -18,8 +18,6 @@ two-step shadows instead of blur.
 > - **Files panel:** Delete moves files to the macOS Trash (through `osascript`), Copy and Paste work
 >   with Finder's clipboard, and "Save to…" opens the macOS folder picker. Copying to or from another
 >   Herdr machine uses `rsync` over `ssh`, with the machine name as the ssh host.
-> - **Notifications:** "Agent finished" and "Agent needs your input" banners use `osascript`
->   (Notification Center). Clicking one opens Script Editor, not Herdr.
 > - **Editor previews:** PDF pages need Poppler (`brew install poppler`), Office documents need
 >   LibreOffice, and some image previews use `sips`.
 > - **Agent usage:** needs `node`. A row shows only for agents whose CLI and data folder exist
@@ -197,7 +195,7 @@ None of the mods send data anywhere by themselves. Programs they start:
 | Mod | Runs | Network |
 |---|---|---|
 | `utility-retro-files` | `cp`, `mv`, `rm`, `osascript` (Trash, Finder clipboard, folder picker), `rsync` and `ssh` to your Herdr machines | only `ssh` to machines you added to Herdr |
-| `utility-retro-tabs` | `osascript` for notifications | no |
+| `utility-retro-tabs` | `open` and `osascript` for the Gemini button (off by default) | no |
 | `utility-retro-bookmark` | `mkdir` for its data folder; `open`, `pgrep` and the chosen browser's own binary to open a link; reads Chrome's and Brave's `Local State` file for profile names | no (the browser opens the link) |
 | `utility-retro-side`, `-menu`, `-new-menu`, `-worktree`, `-machine-add` | `hc`, `git`, `ssh` through Herdr, as Herdr's own mods do | to your machines only |
 | `agent-usage` | `node` with its own `collect.mjs`, which reads the agents' local session files; `kiro-cli chat --no-interactive /usage` at most every 10 minutes | the agent CLIs talk to their own services |
@@ -258,13 +256,11 @@ machine names or tokens. Review `git diff`, then commit and push.
 repo ships off:
 
 ```js
-export const personal = { gemini: false, notifier: false };  // tab bar
+export const personal = { gemini: false };                    // tab bar
 export const personal = { localName: "This computer" };      // sidebar
 ```
 
 - `gemini`: a tab-bar button that opens the Gemini desktop app.
-- `notifier`: send notifications through your own `~/Applications/HerdrNotifier.app` (a click focuses
-  the agent) instead of `osascript`.
 - `localName`: what the sidebar calls this computer.
 
 `install.sh` never overwrites a `personal.js` you already have.
