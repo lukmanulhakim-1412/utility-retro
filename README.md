@@ -44,7 +44,7 @@ two-step shadows instead of blur.
 | **Git panel** | Status, stage and unstage, commit, push and pull, branches, history graph, diffs. It can write a commit message with Claude, Codex, Copilot or Kiro when you click the sparkle. |
 | **Todo panel** | One list for all spaces: deadlines (picked with day/month/year/hour/minute dropdowns), priority (low/medium/high), notes. Overdue items turn red. |
 | **Notes panel** | Markdown notes in `~/herdr-utility-retro/notes` (one `YYYY-MM-DD Title.md` file each), newest edit first, with search. A note opens in an 880×700 dialog in Preview (click outside saves and closes it); Edit has a toolbar (H1, H2, bold, italic, strikethrough, code, code block, link, lists, checklist, quote). Saves a second after you stop typing, plus Save. Delete takes two clicks and moves the file to the Trash. |
-| **Tools panel** | DevOps tools, each in its own window. **Base64**: an Encode/Decode switch, the input on the left and the result on the right, Copy on each, Paste and Clear for the input. Opens as a dialog: it stays put and a click outside closes it. UTF-8 text; decoding accepts URL-safe Base64 and missing padding and says what is wrong with bad input. |
+| **Tools panel** | DevOps tools, each in its own window. **Base64**: an Encode/Decode switch, the input on the left and the result on the right, Copy on each, Paste and Clear for the input. Opens as a dialog: it stays put and a click outside closes it. UTF-8 text; decoding accepts URL-safe Base64 and missing padding and says what is wrong with bad input. **Text Comparer**: Original and Modified editors (line numbers; Paste, Open file and Clear on each), and below them the difference side by side: removed lines red, added lines green, changed words marked, with counts of changed, removed and added lines. An expand button shows only the difference. |
 | **Bookmarks panel** | Links to the sites you use, in categories, each opened in a chosen browser and profile (Brave, Chrome, Arc, Safari, Firefox or the default). |
 | **Editor** | Opens beside the terminal when you double-click a file or cmd-click a path in terminal output. Edits text with syntax colors, previews Markdown, CSV, SVG, HTML, images and PDFs. |
 | **Pane frames** | 2 px borders, a 2 px accent border on the focused pane, other panes dimmed (veil 0.3). |
@@ -205,6 +205,7 @@ None of the mods send data anywhere by themselves. Programs they start:
 | `git-panel`, `git-diff` | `git`; `gh`/`glab` when you open pull requests; `claude`/`codex`/`copilot`/`kiro-cli` only when you ask for a commit message (they get the staged diff) | `git push`/`pull`/`fetch` and those CLIs |
 | `utility-retro-note`, `-note-window` | `mkdir`, `find` and `stat` in `~/herdr-utility-retro/notes`, `mv` to rename a note, `osascript` to move one to the Trash, `open` for links you click | no |
 | `utility-retro-todo` | `mkdir` for its data folder | no |
+| `utility-retro-tool-text-comparer` | the system file picker; reads only the file you pick | no |
 | `utility-retro-clock`, `-tools`, `-tool-base64`, `-sheet-pane`, `-toast` | nothing | no |
 
 ## Your data

@@ -113,6 +113,14 @@ When the sidebar is narrower than 160 px it becomes a rail:
     dialog. **Base64** (820×540, centered, not draggable; a click outside or Esc closes it): Encode | Decode
     switch, then two equal columns with a title, a character count and Copy ("✓ Copied" for 1.5 s);
     the left one also has Paste and Clear.
+    **Text Comparer** (90% × 92% of the window): "Original text" and "Modified text" editors (230 px, line
+    numbers) each with icon buttons Paste, Open file (system picker, UTF-8 up to 1 MiB) and Clear; under them
+    "Difference" with chips "~N changed", "−N removed", "+N added" (or "Identical") and an expand button that
+    hides the editors. The difference is a side-by-side virtual list (20 px rows, line numbers, −/+ signs):
+    removed lines tinted red on the left, added green on the right, a removed+added pair on one row with the
+    changed words marked stronger; long lines wrap onto more rows. Recomputed 150 ms after typing stops.
+    Diff: Myers on lines (`model.js`), word marks by Myers on tokens, over 1500 edits the rest counts as
+    replaced, over 20,000 lines per side it refuses.
     The result updates as you type and is read-only. Switching the mode moves the result into the input.
     Bad Base64 turns the result frame red and shows the reason below.
   - **Bookmarks**: a link opens in its chosen browser and profile. The "⋯" button edits or deletes it, and
@@ -221,7 +229,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
 
 ## Done when
 
-- `herdr-app check mods/<name>` passes for each of the 26 mod folders in `manifest.txt`.
+- `herdr-app check mods/<name>` passes for each of the 27 mod folders in `manifest.txt`.
 - `herdr-app do layout.switch --name utility-retro` shows the layout, and `layouts/layout.error`
   and `keys.error` are empty or absent.
 - The sidebar lists every space under its machine, with agents and helpers under their space on tree
@@ -241,5 +249,6 @@ When the sidebar is narrower than 160 px it becomes a rail:
   Preview next time, and Delete clicked twice moves it to the Trash.
 - Tools > Base64: typing `Halo, dunia!` in Encode shows `SGFsbywgZHVuaWEh`; Decode turns it back, and Copy puts it
   on the clipboard.
+- Tools > Text Comparer: `port: 8080` vs `port: 9090` shows one changed row with only `8080`/`9090` marked.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.

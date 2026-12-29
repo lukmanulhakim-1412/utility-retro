@@ -9,6 +9,8 @@ import { theme, openOverlay } from "herdr";
 export const TOOLS = [
   { id: "base64", name: "Base64", about: "Encode and decode text", icon: "mods/utility-retro-tools/base64.svg",
     window: { width: 820, height: 540 } },
+  { id: "text-comparer", name: "Text Comparer", about: "See what differs between two texts", icon: "mods/utility-retro-tools/text-comparer.svg",
+    window: { width: 0.9, height: 0.92 } },
 ];
 
 export default class Tools extends View {
