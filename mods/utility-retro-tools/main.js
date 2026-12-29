@@ -11,6 +11,8 @@ export const TOOLS = [
     window: { width: 820, height: 540 } },
   { id: "text-comparer", name: "Text Comparer", about: "See what differs between two texts", icon: "mods/utility-retro-tools/text-comparer.svg",
     window: { width: 0.9, height: 0.92 } },
+  { id: "text-analyzer", name: "Text Analyzer & Utilities", about: "Convert case and line breaks, sort lines, count text", icon: "mods/utility-retro-tools/text-analyzer.svg",
+    window: { width: 0.8, height: 0.92 } },
 ];
 
 export default class Tools extends View {

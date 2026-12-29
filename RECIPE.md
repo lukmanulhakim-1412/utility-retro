@@ -121,6 +121,15 @@ When the sidebar is narrower than 160 px it becomes a rail:
     changed words marked stronger; long lines wrap onto more rows. Recomputed 150 ms after typing stops.
     Diff: Myers on lines (`model.js`), word marks by Myers on tokens, over 1500 edits the rest counts as
     replaced, over 20,000 lines per side it refuses.
+    **Text Analyzer & Utilities** (80% × 92%): wrapping rows of 28 px square buttons under "Convert line break"
+    (LF / CRLF, the chosen one filled), "Convert case" (14 styles) and "Sort lines" (6); then "Text" with
+    Show original text | Paste, Open file, Clear | Save, Copy, one editor with line numbers and a footer
+    "N chars · N words · N lines · N sentences · N bytes" with LF/CRLF on the right. Case changes work line by
+    line (words split at separators and camelCase); the alternating styles restart at each word. The editor
+    holds `\n` only; Paste/Open pick CRLF when the text has `\r\n`, and Copy/Save write it. Show original
+    text puts the text from before the first button beside the result; typing makes the current text the new
+    original. Save uses `osascript` `choose file name`, then `writeTextFile`. Sorting is natural
+    (`item9` before `item10`) and written by hand, since Herdr's QuickJS may have no `Intl`.
     The result updates as you type and is read-only. Switching the mode moves the result into the input.
     Bad Base64 turns the result frame red and shows the reason below.
   - **Bookmarks**: a link opens in its chosen browser and profile. The "⋯" button edits or deletes it, and
@@ -253,5 +262,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
 - Tools > Base64: typing `Halo, dunia!` in Encode shows `SGFsbywgZHVuaWEh`; Decode turns it back, and Copy puts it
   on the clipboard.
 - Tools > Text Comparer: `port: 8080` vs `port: 9090` shows one changed row with only `8080`/`9090` marked.
+- Tools > Text Analyzer: pasting `userName getHTTPResponse` with CRLF line breaks selects CRLF; snake_case gives `user_name_get_http_response`; Copy puts `
+` between lines.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.

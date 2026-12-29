@@ -29,6 +29,7 @@ mods/utility-retro-note-window/
 mods/utility-retro-tools/
 mods/utility-retro-tool-base64/
 mods/utility-retro-tool-text-comparer/
+mods/utility-retro-tool-text-analyzer/
 mods/agent-usage/
 mods/file-editor/
 mods/editor-links/
