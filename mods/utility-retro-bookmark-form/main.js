@@ -1,7 +1,7 @@
 import { R, framed } from "./style.js";
-// Form window for the Tools panel. Props: { mode: "tool" | "settings", tool?, categories, profiles, preset?, owner }.
+// Form window for the Bookmarks panel. Props: { mode: "tool" | "settings", tool?, categories, profiles, preset?, owner }.
 // "tool": name, link, browser, profile, category. "settings": categories (add, rename, delete, reorder) and browser profiles (name + folder).
-// The answer goes back through shared("utility-retro-tools.reply"); Esc and Close send nothing.
+// The answer goes back through shared("utility-retro-bookmark.reply"); Esc and Close send nothing.
 // Reads each Chromium browser's "Local State" file (outside this folder) to list its profiles.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
@@ -114,7 +114,7 @@ export default class ToolsForm extends View {
 
   reply(payload) {
     const p = props();
-    setShared("utility-retro-tools.reply", { owner: p.owner, at: Date.now(), ...payload });
+    setShared("utility-retro-bookmark.reply", { owner: p.owner, at: Date.now(), ...payload });
     closeOverlay(p.overlay);
   }
 
@@ -315,7 +315,7 @@ export default class ToolsForm extends View {
       .child(this.header(t, stop, "Settings"))
       .child(h_flex().pt(6).gap(6).flex_none().child(tab("categories", "Categories")).child(tab("profiles", "Profiles")))
       .child(div().pt(8).pb(8).text_size(11.5).text_color(t.muted).child(cats
-        ? "Deleting a category keeps its tools; they just lose the category."
+        ? "Deleting a category keeps its bookmarks; they just lose the category."
         : "Name is what you pick in the tool form. Folder is the browser's profile folder (see brave://version, Profile Path)."))
       .child(v_flex().id("st-list").flex_1().min_h(0).gap(6).overflow_y_scrollbar().mode("hover")
         .children(cats ? this.rows.map(catRow) : this.profileRows.map(profRow)))

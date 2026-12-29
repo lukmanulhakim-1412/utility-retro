@@ -20,9 +20,9 @@ mods/utility-retro-worktree/
 mods/utility-retro-machine-add/
 mods/utility-retro-todo/
 mods/utility-retro-todo-detail/
-mods/utility-retro-tools/
-mods/utility-retro-tools-form/
-mods/utility-retro-tools-menu/
+mods/utility-retro-bookmark/
+mods/utility-retro-bookmark-form/
+mods/utility-retro-bookmark-menu/
 mods/utility-retro-clock/
 mods/utility-retro-note/
 mods/utility-retro-note-window/

@@ -3,7 +3,7 @@
 A dark, square Herdr layout for working with coding agents on a Mac. On the left, one sidebar
 tree shows the spaces and their agents, and below it a chartreuse seven-segment clock and an AI usage
 meter. On the right, the terminals sit on a charcoal card with a hard two-step shadow, under a tab bar
-with icon buttons for the Files, Git, Todo, Tools and Notes panels. Those panels open on a second shadowed
+with icon buttons for the Files, Git, Todo, Bookmarks and Notes panels. Those panels open on a second shadowed
 card. Nothing is rounded and nothing blurs.
 
 ![Utility Retro](preview.png)
@@ -40,7 +40,7 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
     and a hard shadow of two 3 px steps (`#a8b520`, then `#5c6412`) down and right.
   - The close button is an 18 px bordered square in muted brick red (`#9c4a3c`, icon `#c0705f`), and
     "+" is a 24 px bordered square.
-  - On the right are icon-only buttons for Files, Changes, Todo, Tools and Notes. The open panel's button has a
+  - On the right are icon-only buttons for Files, Changes, Todo, Bookmarks and Notes. The open panel's button has a
     2 px accent border and the same hard shadow.
 - **Main card**: the active tab's panes on `background`, each with a 2 px border.
   - The focused pane has a 2 px accent border, even when it is alone.
@@ -50,7 +50,7 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
   - The card has the two-step hard shadow, built from layout rows and columns (3 px `#a8b520`, then 3 px
     `#5c6412`).
 - **Side panel** (374 px incl. shadow, 280 to 900, hidden until a panel button is clicked): a stack of
-  Files, Changes (Git panel), Todo, Tools and Notes inside a 2 px border, with the same hard shadow. Each panel
+  Files, Changes (Git panel), Todo, Bookmarks and Notes inside a 2 px border, with the same hard shadow. Each panel
   is bare (no own frame).
 
 When the sidebar is narrower than 160 px it becomes a rail:
@@ -109,7 +109,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
     - The footer shows "Created 29 Dec 2026, 17:55 · Edited 2m ago" (from the file's birth and change
       times) and Delete: the first click turns it into "Delete? Click again" for 3 s, the second moves the
       file to the Trash. "+ New" opens an empty note in Edit; closing it empty leaves no file.
-  - **Tools**: a link opens in its chosen browser and profile. The "⋯" button edits or deletes it, and
+  - **Bookmarks**: a link opens in its chosen browser and profile. The "⋯" button edits or deletes it, and
     the gear edits categories and profiles.
   - **Editor**: cmd-click a path in a terminal, or double-click in Files, to open the file beside the
     terminal. cmd-shift-v toggles the preview, cmd-s saves, and PDFs render page by page.
@@ -128,7 +128,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
       `sidebar-footer`.
     - `work` (`column`): `tabs`, `work-body` › `sheet` › `main-card` (tab block `main` and the
       shadow rows/columns `main-card-*`), and `panel` (hidden) › `panel-top` › `panel-body` (stack
-      of `files`, `changes`, `todo`, `tools`, `note`) plus `panel-*` shadow nodes.
+      of `files`, `changes`, `todo`, `bookmark`, `note`) plus `panel-*` shadow nodes.
   - Root fields: `"theme": "utility-retro"`, `"titlebar": "none"`, `"traffic_lights": [12, 16]`,
     `"terminal_menu": "utility-retro-menu"`, `"toast": "utility-retro-toast"`,
     `"link_handlers": ["editor-links"]`, `"preview": "layouts/utility-retro.svg"`.
@@ -148,7 +148,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
     `shared("utility-retro-files.reply")`.
   - `utility-retro-todo` and `-todo-detail` share the same `model.js` copy. They answer through
     `shared("utility-retro-todo.reply")`.
-  - `utility-retro-tools`, `-tools-form` and `-tools-menu` answer through `shared("utility-retro-tools.reply")`.
+  - `utility-retro-bookmark`, `-bookmark-form` and `-bookmark-menu` answer through `shared("utility-retro-bookmark.reply")`.
   - `utility-retro-note` (panel) and `utility-retro-note-window` share a copied `model.js` (file names,
     `stat` parsing, search, format helpers returning `{range, insert, select}`), applied with
     `EditorState.set_selected_range` + `replace`. Preview is `TextView.markdown(...).raw_html(false)`.
@@ -200,8 +200,8 @@ When the sidebar is narrower than 160 px it becomes a rail:
     `~/.local/state/herdr-usage/kiro-check` and deletes the empty session it leaves.
 - **Third-party copies**: `agent-usage`, `file-editor`, `git-panel` and `git-diff` are modified copies of
   Herdr Power Tools. An upstream update copied over them drops the Kiro support and the square corners.
-- **Saved data**: todos and tools are stored with `localStorage` in `data/utility-retro-todo/` and
-  `data/utility-retro-tools/`. Herdr owns `data/`, so don't edit it.
+- **Saved data**: todos and bookmarks are stored with `localStorage` in `data/utility-retro-todo/` and
+  `data/utility-retro-bookmark/`. Herdr owns `data/`, so don't edit it.
 - **Note dialog, not window**: an overlay of kind `window` moves on any press the mod does not stop, and
   stopping the press on its root breaks drag-selection in a `TextView`. Use kind `dialog`.
 - **New mods and stray blocks**: when Herdr first sees a new mod it may add a block for it at the layout

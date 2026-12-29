@@ -1,6 +1,6 @@
 import { R, frameProps } from "./style.js";
-// Tools panel: links to the tools you use, each opened in a chosen browser and profile.
-// Only this panel writes storage. The form window answers through shared("utility-retro-tools.reply").
+// Bookmarks panel: links to the sites you use, each opened in a chosen browser and profile.
+// Only this panel writes storage. The form window answers through shared("utility-retro-bookmark.reply").
 // Runs /usr/bin/open (exec) with the link as one argument; nothing is joined into a shell string.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -39,7 +39,7 @@ export default class Tools extends View {
       if (text) tool = { ...tool, profile: pickProfileDir(parseLocalState(text), tool.profile) };
     }
     const args = buildOpenArgs(tool);
-    if (!args) { notify({ title: "Tools", body: `"${tool.name}" has no valid link.`, level: "warning" }); return; }
+    if (!args) { notify({ title: "Bookmarks", body: `"${tool.name}" has no valid link.`, level: "warning" }); return; }
     const direct = buildDirectLaunch(tool);
     if (direct) {
       // Already running: let the running browser open a tab in that profile's window, then bring it forward.
@@ -51,11 +51,11 @@ export default class Tools extends View {
       }
     }
     const r = await exec("/usr/bin/open", args).catch(e => ({ code: -1, stderr: String(e) }));
-    if (r.code !== 0) notify({ title: "Tools", body: `Could not open ${tool.name}: ${String(r.stderr ?? "").trim().slice(0, 120)}`, level: "error", timeout: 8000 });
+    if (r.code !== 0) notify({ title: "Bookmarks", body: `Could not open ${tool.name}: ${String(r.stderr ?? "").trim().slice(0, 120)}`, level: "error", timeout: 8000 });
   }
 
   openForm(props) {
-    openOverlay({ mod: "utility-retro-tools-form", kind: "window", key: "utility-retro-tools-form", width: 460, height: 480, props: { ...props, owner: this.id }, ...frameProps() });
+    openOverlay({ mod: "utility-retro-bookmark-form", kind: "window", key: "utility-retro-bookmark-form", width: 460, height: 480, props: { ...props, owner: this.id }, ...frameProps() });
   }
 
   add() { this.openForm({ mode: "tool", tool: null, categories: this.data.categories, profiles: this.data.profiles, preset: this.filter === "all" ? "" : this.filter }); }
@@ -81,7 +81,7 @@ export default class Tools extends View {
     const items = [{ id: "edit", label: "Edit" }, { separator: true }, { id: "delete", label: "Delete" }];
     const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const answer = new Promise(resolve => this.replies.set(token, resolve));
-    openOverlay({ mod: "utility-retro-tools-menu", kind: "popup", width: 160, height: 8 + 28 + 9 + 28, at: e?.position ?? "pointer",
+    openOverlay({ mod: "utility-retro-bookmark-menu", kind: "popup", width: 160, height: 8 + 28 + 9 + 28, at: e?.position ?? "pointer",
       props: { items, owner: this.id, token }, ...frameProps() });
     cx.spawn(async cx => {
       const id = await answer;
@@ -92,9 +92,9 @@ export default class Tools extends View {
 
   // The form window leaves its answer in shared state; take it if it is ours.
   takeReply() {
-    const r = shared("utility-retro-tools.reply");
+    const r = shared("utility-retro-bookmark.reply");
     if (!r || r.owner !== this.id) return;
-    setShared("utility-retro-tools.reply", null);
+    setShared("utility-retro-bookmark.reply", null);
     if (r.action === "menu") {
       const done = this.replies.get(r.token);
       this.replies.delete(r.token);
@@ -158,14 +158,14 @@ export default class Tools extends View {
     const list = shown.length
       ? v_flex().id("tools-list").flex_1().min_h(0).overflow_y_scrollbar().mode("hover").children(shown.map(row))
       : div().flex_1().flex().items_center().justify_center().text_size(12.5).text_color(t.muted)
-          .child(this.data.tools.length ? "No tools in this category" : "No tools yet");
+          .child(this.data.tools.length ? "No bookmarks in this category" : "No bookmarks yet");
 
     return v_flex().size_full().bg(t.background).text_color(t.foreground)
       .child(h_flex().h(40).px(12).gap(8).items_center().flex_none()
-        .child(div().text_size(13).font_semibold().child("Tools"))
+        .child(div().text_size(13).font_semibold().child("Bookmarks"))
         .child(div().text_size(11.5).text_color(t.dim).child(`${this.data.tools.length} links`))
         .child(div().flex_1())
-        .child(iconButton("tools-categories", "mods/utility-retro-tools/tools-gear.svg", "Settings", () => this.settings(), false))
+        .child(iconButton("tools-categories", "mods/utility-retro-bookmark/bookmark-gear.svg", "Settings", () => this.settings(), false))
         .child(div().id("tools-add").h(24).px(10).flex_none().flex().items_center().rounded(R(12)).cursor_pointer()
           .bg(t.solid).text_color(t.solid_foreground).text_size(11.5).font_semibold()
           .accessibility_label("Add tool").hover(s => s.opacity(0.85))

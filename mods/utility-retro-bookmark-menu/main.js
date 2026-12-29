@@ -1,7 +1,7 @@
 import { R, framed } from "./style.js";
-// Right-click menu for the Tools panel.
+// Menu for the Bookmarks panel.
 // Props: { items: [{ id, label, disabled?, separator? }], owner, token }
-// The chosen id goes back to the panel through shared("utility-retro-tools.reply").
+// The chosen id goes back to the panel through shared("utility-retro-bookmark.reply").
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, setShared, theme } from "herdr";
@@ -9,7 +9,7 @@ import { props, closeOverlay, setShared, theme } from "herdr";
 export default class ToolsMenu extends View {
   pick(id) {
     const p = props();
-    setShared("utility-retro-tools.reply", { owner: p.owner, token: p.token, action: "menu", result: id, at: Date.now() });
+    setShared("utility-retro-bookmark.reply", { owner: p.owner, token: p.token, action: "menu", result: id, at: Date.now() });
     closeOverlay(p.overlay);
   }
 
