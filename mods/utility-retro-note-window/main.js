@@ -1,5 +1,5 @@
 import { R, retro } from "./style.js";
-// One note in a fixed window: Preview (rendered Markdown) or Edit (title, toolbar, editor).
+// One note in a centered dialog (not draggable; a click outside closes it, and close() saves): Preview (rendered Markdown) or Edit (title, toolbar, editor).
 // Props: { path } for a note in ~/Notes, or { new: true, dir } for a new one (made on first save).
 // Saves itself a second after the last change, and on Save, Cmd+S, Preview and close.
 // Keys (keys.json "mod:utility-retro-note-window"): bold, italic, link, toggle, save.
@@ -284,12 +284,11 @@ export default class NoteWindow extends View {
       ? div().id("nw-editor").flex_1().min_h(0).mx(18).py(10).rounded(R(8)).border_1().overflow_hidden()
           .border_color(this.focusOn === "body" ? t.accent : t.input).bg(t.background)
           .child(Editor.new(this.editor).size_full().text_size(13.5).text_color(t.foreground))
-      // The text view is not scrollable itself (a scrolling one takes the drag), so a drag selects text;
-      // the box around it scrolls.
+      // A dialog, not a window: a window's press-to-move (or stopping it) breaks drag-selecting in the TextView.
       : div().id("nw-preview-box").flex_1().min_h(0).mx(18).rounded(R(8)).border_1().border_color(t.input).bg(t.background).overflow_hidden()
-          .child(v_flex().id("nw-preview-scroll").size_full().px(22).py(16).overflow_y_scrollbar().mode("hover")
+          .child(v_flex().id("nw-preview-scroll").size_full().px(22).py(16)
             .child(this.text().trim()
-              ? TextView.markdown("nw-md", this.text()).raw_html(false).selectable(true).scrollable(false).w_full().text_size(14).text_color(t.foreground)
+              ? TextView.markdown("nw-md", this.text()).raw_html(false).selectable(true).scrollable(true).size_full().text_size(14).text_color(t.foreground)
                   .on_selection_change(sel => { this.picked = sel?.text ?? ""; })
                   .on_link_click(url => { if (/^https?:\/\//i.test(url)) exec("/usr/bin/open", [url]).catch(() => null); })
               : div().text_size(13).text_color(t.dim).child("Empty note. Press Edit (Cmd+E) to write.")));
@@ -322,8 +321,8 @@ export default class NoteWindow extends View {
       .child(foot);
 
     // Pressing anywhere does not move the window: it stays where it opened.
-    const root = div().id("note-window-root").size_full().relative().on_mouse_down("left", stop)
-      .on_mouse_down_out((_e, cx) => this.finish(cx));
+    const root = div().id("note-window-root").size_full().relative()
+      ;
     if (!retro()) return root.child(content);
     return root
       .child(div().absolute().left(6).top(6).right(0).bottom(0).bg(SHADOW[1]))

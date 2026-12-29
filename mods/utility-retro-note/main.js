@@ -7,7 +7,7 @@ import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { theme, openOverlay, exec, home, readTextFile, watchFolder, checking } from "herdr";
 import { parseStat, sortNotes, matches, snippet, relative } from "./model.js";
 
-export const WINDOW = { mod: "utility-retro-note-window", kind: "window", key: "utility-retro-note-window", width: 880, height: 700 };
+export const WINDOW = { mod: "utility-retro-note-window", kind: "dialog", key: "utility-retro-note-window", width: 880, height: 700 };
 
 export default class Notes extends View {
   init(_props, cx) {

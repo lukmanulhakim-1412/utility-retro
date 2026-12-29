@@ -101,7 +101,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
       are red.
   - **Notes**:
     - The panel lists `~/Notes/*.md` newest edit first (title, first line, "2m ago") under a search box.
-    - Clicking a note opens an 880×700 window in the middle that does not move when dragged. It starts in
+    - Clicking a note opens an 880×700 dialog in the middle (the app dims; a click outside saves and closes it). It starts in
       Preview (rendered Markdown, http(s) links open in the browser). Preview/Edit toggle, Save and ✕ sit
       top right; Edit adds a title field, a toolbar of 12 buttons and a Markdown editor.
     - It saves 1 s after the last change, on Save/cmd-s, and before Preview or closing. Changing the title
@@ -202,6 +202,8 @@ When the sidebar is narrower than 160 px it becomes a rail:
   Herdr Power Tools. An upstream update copied over them drops the Kiro support and the square corners.
 - **Saved data**: todos and tools are stored with `localStorage` in `data/utility-retro-todo/` and
   `data/utility-retro-tools/`. Herdr owns `data/`, so don't edit it.
+- **Note dialog, not window**: an overlay of kind `window` moves on any press the mod does not stop, and
+  stopping the press on its root breaks drag-selection in a `TextView`. Use kind `dialog`.
 - **New mods and stray blocks**: when Herdr first sees a new mod it may add a block for it at the layout
   root (a 320 px column with a random id). Remove it.
 - **Keys**: merge `keys.json`, don't replace it. It adds `cmd-shift-u` (global) and the
