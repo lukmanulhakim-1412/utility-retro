@@ -175,7 +175,7 @@ and the text of `~/.config/herdr-app/layouts/layout.error` if there is one.
 | `cmd-e` | note window | switch between Preview and Edit |
 | `cmd-b`, `cmd-i`, `cmd-k`, `cmd-s` | note window | bold, italic, link, save |
 | `cmd-c` | note window | copy the selected text (the Copy button copies the whole note when nothing is selected) |
-| `esc` | note window | save and close |
+| `esc` | note window | save and close (a click outside the window does the same) |
 | `cmd-s`, `cmd-f`, `cmd-alt-f`, `cmd-g` | editor | save, find, replace, next match |
 | `cmd-shift-v` | editor | toggle preview (Markdown, CSV, SVG, HTML) |
 | `cmd-\`, `cmd-alt-\` | editor | split the editor, focus the other side |

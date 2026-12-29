@@ -289,7 +289,7 @@ export default class NoteWindow extends View {
       : div().id("nw-preview-box").flex_1().min_h(0).mx(18).rounded(R(8)).border_1().border_color(t.input).bg(t.background).overflow_hidden()
           .child(v_flex().id("nw-preview-scroll").size_full().px(22).py(16).overflow_y_scrollbar().mode("hover")
             .child(this.text().trim()
-              ? TextView.markdown("nw-md", this.text()).raw_html(false).selectable(true).w_full().text_size(14).text_color(t.foreground)
+              ? TextView.markdown("nw-md", this.text()).raw_html(false).selectable(true).scrollable(false).w_full().text_size(14).text_color(t.foreground)
                   .on_selection_change(sel => { this.picked = sel?.text ?? ""; })
                   .on_link_click(url => { if (/^https?:\/\//i.test(url)) exec("/usr/bin/open", [url]).catch(() => null); })
               : div().text_size(13).text_color(t.dim).child("Empty note. Press Edit (Cmd+E) to write.")));
@@ -322,7 +322,8 @@ export default class NoteWindow extends View {
       .child(foot);
 
     // Pressing anywhere does not move the window: it stays where it opened.
-    const root = div().id("note-window-root").size_full().relative().on_mouse_down("left", stop);
+    const root = div().id("note-window-root").size_full().relative().on_mouse_down("left", stop)
+      .on_mouse_down_out((_e, cx) => this.finish(cx));
     if (!retro()) return root.child(content);
     return root
       .child(div().absolute().left(6).top(6).right(0).bottom(0).bg(SHADOW[1]))
