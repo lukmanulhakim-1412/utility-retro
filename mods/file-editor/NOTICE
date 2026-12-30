@@ -1,4 +1,4 @@
 This mod is a copy of `file-editor` from Herdr Power Tools,
 https://github.com/stefanoginella/herdr-powertools, Copyright 2026 Stefano Ginella,
 licensed under the Apache License, Version 2.0 (see LICENSE at the repo root).
-Modified: square corners for the Retro look (style.js).
+Modified: square corners for the Retro look (style.js), and sops-encrypted files shown decrypted (sops.js).

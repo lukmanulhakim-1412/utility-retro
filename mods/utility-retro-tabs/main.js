@@ -153,7 +153,7 @@ export default class Tabs extends View {
       // Give the chosen panel the keyboard too, so its list works without a click on it first. Panels take
       // "focus" from nextCommand(), the same command pane.go sends them (each panel stays loaded while hidden).
       const mod = findNode(layout(), value)?.content?.mod;
-      if (mod) cx.timer.after(60, () => run(`${mod}.focus`));
+      if (mod && mod !== "skillsgate") cx.timer.after(60, () => run(`${mod}.focus`));
     } else {
       run("layout.hide", { id: "panel" });
     }
@@ -305,7 +305,7 @@ export default class Tabs extends View {
       this.selectedIndex = active;
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
-    const enabled = [...new Set([...(shared("workspace.panels") ?? ["files", "changes"]), "todo", "bookmark", "note", "tools", "news"])];
+    const enabled = [...new Set([...(shared("workspace.panels") ?? ["files", "changes"]), "todo", "bookmark", "note", "tools", "news", "skillsgate"])];
     const windows = w?.platform === "windows";
     const rowWidth = (this.rowWidth ?? Infinity) / settings().zoom;
     const captions = w?.buttons ? 3 * (windows ? 28 : 22) + 2 * 8 + 16 : 0;
@@ -317,13 +317,13 @@ export default class Tabs extends View {
     const tabRoom = rowWidth - left - right - restore - captionWidth - 28;
     // Keep room for the active tab before giving any of it to the panels.
     const panelWidths = (enabled.includes("files") ? 64 : 0) + (enabled.includes("changes") ? 86 : 0) + 62 + (personal.gemini ? 82 : 0) + 70;
-    const iconWidths = enabled.filter(panel => panel === "files" || panel === "changes" || panel === "todo" || panel === "bookmark" || panel === "tools" || panel === "note" || panel === "news").length * 32 + (personal.gemini ? 32 : 0);
+    const iconWidths = enabled.filter(panel => panel === "files" || panel === "changes" || panel === "todo" || panel === "bookmark" || panel === "tools" || panel === "note" || panel === "news" || panel === "skillsgate").length * 32 + (personal.gemini ? 32 : 0);
     // The shown panel's button also carries its name ("[icon Files]"); the others stay icons only.
     const shownPanel = (() => {
       const p = findNode(root, "panel"), b = findNode(root, "panel-body");
       return p && !p.hidden ? b?.active ?? null : null;
     })();
-    const PANEL_NAMES = { files: "Files", changes: "Changes", todo: "Todo", bookmark: "Bookmarks", note: "Notes", tools: "Tools", news: "News" };
+    const PANEL_NAMES = { files: "Files", changes: "Changes", todo: "Todo", bookmark: "Bookmarks", note: "Notes", tools: "Tools", news: "News", skillsgate: "SkillsGate" };
     const activeLabelWidth = 0; // active panel shows icon only
     const panelLabels = false; // icons only (was: tabRoom >= 110 + panelWidths)
     const panelIcons = panelLabels || tabRoom >= 110 + iconWidths + activeLabelWidth;
@@ -468,6 +468,7 @@ export default class Tabs extends View {
         .when(panelIcons, el => el.child(panelButton("note", "Notes", "mods/utility-retro-note/note.svg")))
         .when(panelIcons, el => el.child(panelButton("tools", "Tools", "mods/utility-retro-tools/tools.svg")))
         .when(panelIcons, el => el.child(panelButton("news", "News", "mods/utility-retro-news/icons/news.svg")))
+        .when(panelIcons, el => el.child(panelButton("skillsgate", "SkillsGate", "mods/skillsgate/mark.svg")))
         .when(panelIcons && personal.gemini, el => el.child(h_flex().id("open-gemini").h(28).px(9).gap(6).flex_none().items_center().rounded(R(7))
           .accessibility_label("Gemini").when(!panelLabels, el => el.tooltip("Open Gemini"))
           .text_size(12.5).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground))

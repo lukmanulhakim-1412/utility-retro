@@ -3,7 +3,7 @@
 A dark, square Herdr layout for working with coding agents on a Mac. On the left, one sidebar
 tree shows the spaces and their agents, and below it a chartreuse seven-segment clock and an AI usage
 meter. On the right, the terminals sit on a charcoal card with a hard two-step shadow, under a tab bar
-with icon buttons for the Files, Git, Todo, Bookmarks, Notes, Tools and News panels. Those panels open on a second shadowed
+with icon buttons for the Files, Git, Todo, Bookmarks, Notes, Tools, News and SkillsGate panels. Those panels open on a second shadowed
 card. Nothing is rounded and nothing blurs.
 
 ![Utility Retro](preview.png)
@@ -45,8 +45,8 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
   - The close button is an 18 px bordered square that only shows while the pointer is on the active tab
     (its slot stays, so the tab never changes width). It is `border`/`muted` and turns brick red
     (`#9c4a3c55`, icon `#e0917f`) when hovered. "+" is a 24 px bordered square.
-  - On the right are icon buttons for Files, Changes, Todo, Bookmarks, Notes, Tools and News. The open panel's button also
-    shows its name ("Files") and has a 2 px accent border and the same hard shadow.
+  - On the right are icon buttons for Files, Changes, Todo, Bookmarks, Notes, Tools, News and SkillsGate. The open panel's button stays an icon
+    and has a 2 px accent border and the same hard shadow.
   - The active tab's name may use up to 420 px of free room before it is cut (other tabs 170 px).
 - **Main card**: the active tab's panes on `background`, each with a 2 px border.
   - The focused pane has a 2 px accent border, even when it is alone.
@@ -56,7 +56,7 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
   - The card has the two-step hard shadow, built from layout rows and columns (3 px `#a8b520`, then 3 px
     `#5c6412`).
 - **Side panel** (374 px incl. shadow, 280 to 900, hidden until a panel button is clicked): a stack of
-  Files, Changes (Git panel), Todo, Bookmarks, Notes, Tools and News inside a 2 px border, with the same hard shadow in grey (`#4a473e`, then `#2e2c27`). Each panel
+  Files, Changes (Git panel), Todo, Bookmarks, Notes, Tools, News and SkillsGate inside a 2 px border, with the same hard shadow in grey (`#4a473e`, then `#2e2c27`). Each panel
   is bare (no own frame).
 
 When the sidebar is narrower than 160 px it becomes a rail:

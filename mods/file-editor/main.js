@@ -1,4 +1,5 @@
 import { R } from "./style.js";
+import * as sops from "./sops.js";
 // A text editor that opens as a pane beside the terminals: the files of a tab as a strip of
 // tabs, long lines wrapped (or not, a file at a time), find and replace, Markdown shortcuts and a
 // rendered preview, the find bar's matches lit in it too.
@@ -333,7 +334,7 @@ export default class FileEditor extends View {
           const draft = cell ? d.text.slice(0, cell.range.start) + cell.insert + d.text.slice(cell.range.end) : d.text;
           return { path: d.path, on: d.on, preview: d.preview, wrap: d.wrap, pinned: d.pinned, temporary: d.temporary, ...side,
             ...(d.csvWidths ? { csvWidths: d.csvWidths } : {}),
-            ...(d.dirty || Boolean(cell) ? { draft, base: d.base } : {}) };
+            ...((d.dirty || Boolean(cell)) && !d.sops ? { draft, base: d.base } : {}) };
         }),
       }));
     } catch (e) { console.log(`${MOD}: could not keep the open files: ${e}`); }
@@ -457,8 +458,10 @@ export default class FileEditor extends View {
     this.measure(d, cx);
     cx.spawn(async cx => {
       try {
-        const text = await readTextFile(d.path, { on: d.on });
+        const got = await this.pull(d);
+        const text = got.text;
         if (!this.docs.includes(d)) return;
+        d.pending = got; this.apply(d);
         if (text === null && draft === null) { d.error = "This file is no longer there"; return; }
         if (text?.includes("\0")) { d.error = "A binary file: there is no text to show"; return; }
         const long = (text?.length ?? 0) > MOST;
@@ -500,7 +503,7 @@ export default class FileEditor extends View {
         if (d.preview && this.shown(d)) this.refreshPreview(d, cx);
         if (this.pageBeside(d)) this.refreshMarkdown(d, cx);
       } catch (e) {
-        d.error = "This file can't be shown (too large, or unreadable)";
+        d.error = e?.sops ? `Can't decrypt with sops: ${e.message}` : "This file can't be shown (too large, or unreadable)";
         console.log(`${MOD}: ${d.path}: ${e}`);
       } finally {
         cx.notify();
@@ -582,13 +585,16 @@ export default class FileEditor extends View {
     d.looking = true;
     cx.spawn(async cx => {
       try {
-        const text = await readTextFile(path, { on: d.on });
+        const got = await this.pull(d);
+        const text = got.text;
         if (!this.docs.includes(d) || d.path !== path || d.saving || d.csvEdit) return;
+        d.pending = got;
         if (text === null) {
           if (d.base !== null && !d.readonly) { d.base = null; d.dirty = true; d.temporary = false; d.notice = "gone"; this.store(); cx.notify(); }
           return;
         }
-        if (text === d.base || text.includes("\0") || text.length > MOST) return;
+        if (text === d.base) { this.apply(d); return; }
+        if (text.includes("\0") || text.length > MOST) return;
         if (d.dirty && d.text !== text) { d.notice = "changed"; d.disk = text; }
         else {
           this.take(d, text, cx);
@@ -834,6 +840,7 @@ export default class FileEditor extends View {
   // The file's text, as it is on disk, becomes the editor's.
   take(d, text, cx) {
     const sel = d.state.selected_range();
+    this.apply(d);
     d.base = d.text = d.prev = text;
     this.textStats(d);
     d.dirty = false; d.notice = null; d.disk = null;
@@ -854,7 +861,7 @@ export default class FileEditor extends View {
   // lines that differ from it are marked. A file git doesn't have, in a repository or outside
   // one, has no marks. Only whole files: one cut short would differ in its end.
   head(d, cx) {
-    if (!d?.state || d.readonly || d.heading || Date.now() - d.headAt < HEAD_EVERY) return;
+    if (!d?.state || d.readonly || d.sops || d.heading || Date.now() - d.headAt < HEAD_EVERY) return;
     d.heading = true; d.headAt = Date.now();
     const path = d.path, here = () => this.docs.includes(d) && d.path === path;
     const git = (...args) => exec("git", args, { cwd: path.slice(0, path.lastIndexOf("/")) || "/", on: d.on, timeout: 10000 });
@@ -958,6 +965,28 @@ export default class FileEditor extends View {
     this.travel(d, [at(line + AROUND), at(line - AROUND), sel], cx);
   }
 
+  // The file as the editor shows it ({ text, raw, sops }): a sops file is decrypted.
+  pull(d) {
+    return sops.read(d.path, d.on, d.sops && d.base !== null ? { raw: d.cipher, text: d.base } : null);
+  }
+
+  // The last pull() is what the file is now: remember whether it is sops, and its bytes.
+  apply(d) {
+    if (!d.pending) return;
+    d.sops = d.pending.sops; d.cipher = d.pending.sops ? d.pending.raw : null; d.pending = null;
+  }
+
+  // Encrypts `text` into the file with sops. False when the file changed meanwhile (asked about).
+  async saveSops(d, text) {
+    const now = await this.pull(d);
+    if (now.text === null) throw new Error("The encrypted file is gone: sops can't create it again here");
+    if (!now.sops) throw new Error("The file is not encrypted any more: close and open it again");
+    if (now.raw !== d.cipher) { d.pending = now; d.notice = "changed"; d.disk = now.text; return false; }
+    await sops.encrypt(d.path, text);
+    d.pending = { sops: true, raw: await readTextFile(d.path, { on: d.on }) }; this.apply(d);
+    return true;
+  }
+
   save(d, cx) {
     this.finishCsv(d, cx);
     if (!d?.state || d.readonly || d.saving || !d.dirty) return;
@@ -965,7 +994,8 @@ export default class FileEditor extends View {
     d.saving = true;
     cx.spawn(async cx => {
       try {
-        if (d.on) await remote.write(d.path, d.on, text, d.base); else await writeTextFile(d.path, text, d.base);
+        if (d.sops) { if (!await this.saveSops(d, text)) return; }
+        else if (d.on) await remote.write(d.path, d.on, text, d.base); else await writeTextFile(d.path, text, d.base);
         d.base = text;
         d.dirty = d.state.value() !== text;
         d.notice = null; d.disk = null;
@@ -973,7 +1003,7 @@ export default class FileEditor extends View {
         this.store();
       } catch (e) {
         // Refused: the file is not what was read. See what it is now, and ask.
-        const disk = await readTextFile(d.path, { on: d.on }).catch(() => undefined);
+        const disk = d.sops ? undefined : await readTextFile(d.path, { on: d.on }).catch(() => undefined);
         if (disk === null) { d.base = null; d.notice = "gone"; }
         else if (typeof disk === "string" && disk !== d.base) { d.notice = "changed"; d.disk = disk; }
         else notify({ title: `Couldn't save “${d.name}”`, body: String(e?.message ?? e), level: "error" });
@@ -1353,7 +1383,8 @@ export default class FileEditor extends View {
   revealInFiles(d) {
     if (!d || focused()?.tab !== this.tab) return;
     const find = (node) => {
-      if (node?.content?.mod === "file-explorer") return [node];
+      // Herdr's Files panel, or Utility Retro's own (it answers the same shared requests).
+      if (node?.content?.mod === "file-explorer" || node?.content?.mod === "utility-retro-files") return [node];
       for (const child of node?.children ?? []) {
         const path = find(child);
         if (path) return [node, ...path];
@@ -2375,6 +2406,7 @@ export default class FileEditor extends View {
     if (d.dirty || d.csvEdit?.changed) items.push(["Unsaved"]);
     else if (d.readonly || ["pdf", "document", "sheet"].includes(d.kind)) items.push(["Read-only"]);
     if (media?.clipped) items.push(["Partial preview", "Some content exceeded the preview limits"]);
+    if (d.sops) items.push(["SOPS", "Decrypted with sops: saving encrypts it again"]);
     if (d.on) items.push(["SSH", "Remote file"]);
     return h_flex().id(`fe-status-${n}`).h(24).flex_none().min_w(0).px(10).gap(12).items_center().overflow_x_scroll()
       .border_t(1).border_color(t.border).bg(t.surface).text_color(t.muted).text_size(11)
@@ -2406,7 +2438,7 @@ export default class FileEditor extends View {
         this.focus();
       }),
       // What is on disk now is what a save may replace.
-      act(`fe-n-mine-${d.n}`, "Keep my text", () => { d.base = d.disk; d.disk = null; d.notice = null; d.dirty = d.text !== d.base; this.store(); this.focus(); }, true));
+      act(`fe-n-mine-${d.n}`, "Keep my text", () => { this.apply(d); d.base = d.disk; d.disk = null; d.notice = null; d.dirty = d.text !== d.base; this.store(); this.focus(); }, true));
     if (d.notice === "gone") return row("This file is no longer on disk: it was moved or deleted. Saving writes it again.",
       act(`fe-n-ok-${d.n}`, "OK", () => { d.notice = null; this.focus(); }));
     return null;

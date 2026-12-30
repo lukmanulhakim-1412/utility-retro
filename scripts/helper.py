@@ -144,7 +144,7 @@ def settings_unmerge(home, record):
 # one regular expression per line: $HERDR_APP_HOME/.utility-retro-private (see load_private()).
 PRIVATE = [
     (r"/Users/(?!me\b|x\b|<|\.\.\.|\w*\s)[A-Za-z]", ()),
-    (r"/home/(?!me\b|x\b|vscode/|<|\.\.\.)[a-z][\w-]*/", ()),
+    (r"/home/(?!me\b|x\b|vscode/|end/|<|\.\.\.)[a-z][\w-]*/", ()),
     (r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[abp]-[A-Za-z0-9-]{10,}", ()),
     (r"-----BEGIN [A-Z ]*PRIVATE KEY-----", ()),
     (r"gemini:\s*true|notifier:\s*true", ()),

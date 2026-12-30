@@ -440,6 +440,13 @@
                                   "bare": true
                                 }
                               }
+                            },
+                            {
+                              "id": "skillsgate",
+                              "type": "block",
+                              "content": {
+                                "mod": "skillsgate"
+                              }
                             }
                           ],
                           "active": "files",

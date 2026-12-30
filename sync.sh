@@ -55,7 +55,7 @@ Copyright 2026 Stefano Ginella, Apache License, Version 2.0 (see LICENSE at the 
 cp "$REPO/mods/utility-retro-note-window/NOTICE" "$REPO/mods/utility-retro-note/NOTICE"
 powertools agent-usage "Modified: Kiro added as an agent (usage history from ~/.kiro/sessions, monthly quota from
 \`kiro-cli /usage\`, kiro.svg), Claude and Kiro checks every 10 minutes, square corners (style.js)."
-powertools file-editor "Modified: square corners for the Retro look (style.js)."
+powertools file-editor "Modified: square corners for the Retro look (style.js), and sops-encrypted files shown decrypted (sops.js)."
 powertools editor-links "Unmodified (tests left out)."
 powertools git-panel "Modified: Kiro CLI as a commit-message writer (writer-kiro.js, kiro-cli.svg), every writer listed
 even when missing, square corners (style.js)."
