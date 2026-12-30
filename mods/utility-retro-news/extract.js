@@ -259,9 +259,16 @@ function toMarkdown(list) {
 
 /** The article text from a JSON-LD block (several sites publish it), as paragraphs. */
 export function ldArticleBody(html) {
-  for (const m of String(html).matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+  // Found with indexOf (a regex over every <script> costs ~30 ms on a 1.5 MB page in QuickJS).
+  html = String(html);
+  for (let at = html.indexOf("application/ld+json"); at >= 0; at = html.indexOf("application/ld+json", at + 19)) {
+    const open = html.lastIndexOf("<script", at);
+    const gt = html.indexOf(">", at);
+    if (open < 0 || gt < 0 || html.lastIndexOf(">", at) > open) continue;
+    const close = html.indexOf("</script>", gt);
+    if (close < 0) break;
     let data;
-    try { data = JSON.parse(m[1].trim()); } catch { continue; }
+    try { data = JSON.parse(html.slice(gt + 1, close).trim()); } catch { continue; }
     const stack = [data];
     let guard = 0;
     while (stack.length && guard++ < 500) {

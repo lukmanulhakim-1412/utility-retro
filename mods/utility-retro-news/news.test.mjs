@@ -242,3 +242,20 @@ ftest("extract: dev.to feed HTML to Markdown", async () => {
   assert.doesNotMatch(r.markdown, /<p>|&lt;/);
   assert.equal(fragmentToMarkdown("<p>tiny</p>", "https://dev.to/x"), null);
 });
+
+test("speed-ups keep the output: raw elements, long summaries, JSON-LD", async () => {
+  const { parseHtml, textOf } = await import("./html.js");
+  const { ldArticleBody } = await import("./extract.js");
+  const page = "<p>A<!-- x <script>no</script> -->B</p><SCRIPT type=x>bad()</Script ><svg><text>no</text></svg><p>C</p><style>p{}";
+  assert.equal(textOf(parseHtml(page)), "AB C");
+  assert.equal(textOf(parseHtml("<p>keep<!-- open")), "keep");
+  const long = `<p>${"word ".repeat(3000)}</p><script>secret()</script>`;
+  const feed = `<rss><channel><title>T</title><item><title>I</title><link>https://x.com/a</link><description><![CDATA[${long}<script>tail()]]></description></item></channel></rss>`;
+  const { title, items } = parseFeed(feed, { url: "https://x.com/" });
+  assert.equal(title, "T");
+  assert.ok(items[0].summary.startsWith("word word") && items[0].summary.length <= SUMMARY_MAX + 1);
+  assert.ok(!/secret|tail|</.test(items[0].summary));
+  const body = "x".repeat(400);
+  assert.equal(ldArticleBody(`<script>no</script><script type="application/ld+json">{"articleBody":"${body}"}</script>`), body);
+  assert.equal(ldArticleBody("<p>application/ld+json in text</p>"), "");
+});

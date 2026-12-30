@@ -10,7 +10,41 @@ const NODE_MAX = 80_000;
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 const CLOSES_P = new Set(["address", "article", "aside", "blockquote", "details", "div", "dl", "fieldset", "figcaption", "figure",
   "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"]);
-const DROP = /<(script|style|noscript|template|iframe|svg|math|canvas|object|select|textarea|video|audio)\b[\s\S]*?<\/\1\s*>/gi;
+const RAW = /<(?:!--|(script|style|noscript|template|iframe|svg|math|canvas|object|select|textarea|video|audio)(?=[\s>/]|$))/gi;
+
+/**
+ * Drops comments and raw-text elements (script, style, svg, ...) in one pass. Starts and ends are found by
+ * simple scanning regexes and indexOf, never a lazy match across the element: on script-heavy pages (WIRED
+ * is ~1.5 MB, mostly JSON in scripts) this is several times faster than lazy `[\s\S]*?` regexes in QuickJS.
+ * An element with no end tag runs to the end of the page, as before.
+ */
+const ENDS = new Map();
+const endOf = tag => ENDS.get(tag) ?? (ENDS.set(tag, new RegExp(`</${tag}`, "gi")), ENDS.get(tag));
+
+function stripRaw(src) {
+  const out = [];
+  let from = 0;
+  RAW.lastIndex = 0;
+  for (let m; (m = RAW.exec(src)); ) {
+    const start = m.index;
+    let end;
+    if (!m[1]) {
+      const e = src.indexOf("-->", start + 4);
+      end = e < 0 ? src.length : e + 3;
+    } else {
+      const close = endOf(m[1].toLowerCase());
+      close.lastIndex = start + m[0].length;
+      const e = close.exec(src)?.index ?? -1;
+      const gt = e < 0 ? -1 : src.indexOf(">", e);
+      end = gt < 0 ? src.length : gt + 1;
+    }
+    out.push(src.slice(from, start));
+    from = end;
+    RAW.lastIndex = end;
+  }
+  out.push(src.slice(from));
+  return out.join("");
+}
 const TOKEN = /<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*(\/?)>|<!--[\s\S]*?-->|<![^>]*>|<\?[^>]*>/g;
 const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 const KEEP_ATTRS = new Set(["class", "id", "href", "src", "data-src", "data-original", "data-lazy-src", "alt", "role", "hidden", "aria-hidden", "data-component", "itemprop", "type", "srcset"]);
@@ -27,7 +61,7 @@ function parseAttrs(s) {
 
 /** Parses `html` into a root element. Long pages are cut at PAGE_MAX characters. */
 export function parseHtml(html) {
-  const src = String(html ?? "").slice(0, PAGE_MAX).replace(/<!--[\s\S]*?-->/g, "").replace(DROP, "");
+  const src = stripRaw(String(html ?? "").slice(0, PAGE_MAX));
   const root = { tag: "#root", attrs: {}, children: [], parent: null };
   const stack = [root];
   let count = 0;

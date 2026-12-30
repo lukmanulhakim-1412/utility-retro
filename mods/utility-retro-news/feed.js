@@ -46,6 +46,12 @@ function html(raw) {
 
 const text = raw => plain(html(raw));
 
+// A summary needs ~500 characters, so long HTML (dev.to puts whole posts in the feed) is cut before it is
+// stripped: a partial tag at the cut and an unclosed script/style after it are dropped.
+const SUMMARY_SOURCE_MAX = 8000;
+const summaryOf = s => plain(s.length <= SUMMARY_SOURCE_MAX ? s
+  : s.slice(0, SUMMARY_SOURCE_MAX).replace(/<(script|style|noscript)\b(?![\s\S]*<\/\1>)[\s\S]*$/i, "").replace(/<[^>]*$/, ""));
+
 const TZ = { GMT: 0, UT: 0, UTC: 0, Z: 0, WIB: 420, WITA: 480, WIT: 540, EST: -300, EDT: -240, CST: -360, CDT: -300, MST: -420, MDT: -360, PST: -480, PDT: -420, BST: 60, CET: 60, CEST: 120 };
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11, mei: 4, agu: 7, okt: 9, des: 11 };
 
@@ -134,8 +140,9 @@ export function parseFeed(xml, source = {}, max = MAX_ITEMS) {
   const rss = /<rss\b|<rdf:RDF\b|<channel\b/i.test(head);
   if (!atom && !rss) throw new Error("Not an RSS/Atom feed");
   const body = xml.replace(/<!--[\s\S]*?-->/g, "");
-  const channel = atom ? body.split(/<entry\b/i)[0] : child(body, "channel") || body;
-  const title = text(child(channel.split(/<item\b/i)[0], "title"));
+  // The feed's own title is the first <title> before the first item (no split of the whole feed).
+  const first = body.search(atom ? /<entry\b/i : /<item\b/i);
+  const title = text(child(first < 0 ? body : body.slice(0, first), "title"));
   const base = source.url ?? "";
   const blocks = children(body, atom ? "entry" : "item");
   const items = [];
@@ -148,7 +155,7 @@ export function parseFeed(xml, source = {}, max = MAX_ITEMS) {
     seen.add(link);
     const descRaw = html(atom ? child(block, "summary") : child(block, "description"));
     const contentRaw = html(atom ? child(block, "content") : child(block, "content:encoded"));
-    let summary = source.kind === "hn" ? hnSummary(descRaw) : plain(descRaw || contentRaw);
+    let summary = source.kind === "hn" ? hnSummary(descRaw) : summaryOf(descRaw || contentRaw);
     if (summary === itemTitle) summary = "";
     const item = {
       id: hash(text(child(block, atom ? "id" : "guid")) || link),
