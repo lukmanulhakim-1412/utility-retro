@@ -82,7 +82,7 @@ ftest("feed: Atom (The Verge)", () => {
 
 ftest("feed: Hacker News counts, dev.to full HTML", () => {
   const hn = parseFeed(fx("hn.xml"), src("hn")).items;
-  assert.match(hn[0].summary, /^\d+ poin · \d+ komentar/);
+  assert.match(hn[0].summary, /^\d+ points · \d+ comments/);
   assert.doesNotMatch(hn[0].summary, /Points:|Comments URL/);
   assert.match(hn[0].comments, /news\.ycombinator\.com\/item/);
   const dev = parseFeed(fx("devto.xml"), src("devto")).items;
@@ -91,8 +91,8 @@ ftest("feed: Hacker News counts, dev.to full HTML", () => {
 });
 
 test("feed: not a feed", () => {
-  assert.throws(() => parseFeed("<html><body>hi</body></html>"), /Bukan RSS\/Atom/);
-  assert.throws(() => parseFeed('{"a":1}'), /Bukan RSS\/Atom/);
+  assert.throws(() => parseFeed("<html><body>hi</body></html>"), /Not an RSS\/Atom feed/);
+  assert.throws(() => parseFeed('{"a":1}'), /Not an RSS\/Atom feed/);
 });
 
 ftest("model: category items, dedupe, newest first, health filter", () => {
@@ -113,10 +113,10 @@ ftest("model: category items, dedupe, newest first, health filter", () => {
 
 test("model: relative time, staleness, merge keeps items on failure", () => {
   const now = Date.UTC(2026, 11, 30, 12);
-  assert.equal(relative(now - 20_000, now), "baru");
+  assert.equal(relative(now - 20_000, now), "now");
   assert.equal(relative(now - 5 * 60_000, now), "5m");
-  assert.equal(relative(now - 3 * 3600_000, now), "3j");
-  assert.equal(relative(now - 2 * 86_400_000, now), "2h");
+  assert.equal(relative(now - 3 * 3600_000, now), "3h");
+  assert.equal(relative(now - 2 * 86_400_000, now), "2d");
   assert.match(relative(Date.UTC(2026, 10, 2, 12), now), /^2 Nov$/);
   assert.equal(relative(0, now), "");
   assert.ok(isStale(undefined, now));
@@ -156,16 +156,16 @@ test("config: validation rules", () => {
   assert.ok(validateSource(ok, c).source);
   assert.match(validateSource({ ...ok, url: "" }, c).error, /URL/);
   assert.match(validateSource({ ...ok, url: "http://9to5mac.com/feed/" }, c).error, /https/);
-  assert.match(validateSource({ ...ok, url: "https://www.wired.com/feed/rss" }, c).error, /sudah ada/);
-  assert.match(validateSource({ ...ok, name: "" }, c).error, /nama/i);
+  assert.match(validateSource({ ...ok, url: "https://www.wired.com/feed/rss" }, c).error, /already added/);
+  assert.match(validateSource({ ...ok, name: "" }, c).error, /name/i);
   assert.match(validateSource({ ...ok, name: "x".repeat(25) }, c).error, /24/);
-  assert.match(validateSource({ ...ok, category: "" }, c).error, /kategori/i);
+  assert.match(validateSource({ ...ok, category: "" }, c).error, /category/i);
   assert.match(validateSource({ ...ok, category: "x".repeat(21) }, c).error, /20/);
-  assert.match(validateSource({ ...ok, category: "semua" }, c).error, /dipakai/);
-  assert.equal(validateSource({ ...ok, category: "teknologi" }, c).source.category, "Teknologi");
+  assert.match(validateSource({ ...ok, category: "all" }, c).error, /taken/);
+  assert.equal(validateSource({ ...ok, category: "teknologi" }, c).source.category, "Technology");
   let many = c;
   for (let i = 0; i < 30; i++) many = addSource(many, { id: `u-${i}`, name: `n${i}`, url: `https://e${i}.com/rss`, category: "X" });
-  assert.match(validateSource(ok, many).error, /Maksimal 30/);
+  assert.match(validateSource(ok, many).error, /30 of your own/);
 });
 
 test("config: categories follow active sources; a custom category comes and goes", () => {

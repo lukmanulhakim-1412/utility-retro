@@ -71,7 +71,7 @@ export function categoryOptions(config) {
   return out;
 }
 
-/** The chips: "Semua", then each category that has at least one active source. */
+/** The chips: "All", then each category that has at least one active source. */
 export function categories(config) {
   const active = activeSources(config);
   if (!active.length) return [];
@@ -84,17 +84,17 @@ export function validateSource(input, config) {
   const url = String(input?.url ?? "").trim();
   const name = squash(String(input?.name ?? ""));
   const category = squash(String(input?.category ?? ""));
-  if (!url) return { error: "Isi URL feed" };
-  if (!/^https:\/\//i.test(url)) return { error: "URL harus diawali https://" };
-  if (!isWebUrl(url)) return { error: "URL tidak valid" };
-  if (allSources(config).some(s => urlKey(s.url) === urlKey(url))) return { error: "Sumber ini sudah ada" };
-  if (!name) return { error: "Isi nama sumber" };
-  if (name.length > NAME_MAX) return { error: `Nama maksimal ${NAME_MAX} karakter` };
-  if (!category) return { error: "Pilih atau isi kategori" };
-  if (category.length > CATEGORY_MAX) return { error: `Kategori maksimal ${CATEGORY_MAX} karakter` };
-  if (category.toLowerCase() === CATEGORIES[0].label.toLowerCase()) return { error: "Nama kategori itu sudah dipakai" };
-  if (config.custom.length >= MAX_CUSTOM) return { error: `Maksimal ${MAX_CUSTOM} sumber sendiri` };
-  // Use the built-in spelling when the name is a built-in category typed differently ("teknologi").
+  if (!url) return { error: "Enter the feed URL" };
+  if (!/^https:\/\//i.test(url)) return { error: "The URL must start with https://" };
+  if (!isWebUrl(url)) return { error: "Not a valid URL" };
+  if (allSources(config).some(s => urlKey(s.url) === urlKey(url))) return { error: "This source is already added" };
+  if (!name) return { error: "Enter a name" };
+  if (name.length > NAME_MAX) return { error: `Name: ${NAME_MAX} characters at most` };
+  if (!category) return { error: "Pick or enter a category" };
+  if (category.length > CATEGORY_MAX) return { error: `Category: ${CATEGORY_MAX} characters at most` };
+  if (category.toLowerCase() === CATEGORIES[0].label.toLowerCase()) return { error: "That category name is taken" };
+  if (config.custom.length >= MAX_CUSTOM) return { error: `${MAX_CUSTOM} of your own sources at most` };
+  // Use the built-in spelling when the name is a built-in category typed differently ("technology", or the old "teknologi").
   const builtin = CATEGORIES.find(c => c.id === categoryId(category));
   return { source: { id: `u-${hash(url)}`, name, url, category: builtin ? builtin.label : category } };
 }

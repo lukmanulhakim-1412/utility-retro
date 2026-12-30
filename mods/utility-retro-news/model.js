@@ -43,27 +43,27 @@ export function itemsFor(category, sources, cache, max = LIST_MAX) {
   return rows.length > max ? rows.slice(0, max) : rows;
 }
 
-const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "baru", "5m", "3j", "2h", or a date ("12 Des") for older items; "" without a date. */
+/** "now", "5m", "3h", "2d", or a date ("12 Dec") for older items; "" without a date. */
 export function relative(date, now) {
   if (!date) return "";
   const s = Math.max(0, Math.round((now - date) / 1000));
-  if (s < 60) return "baru";
+  if (s < 60) return "now";
   if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86_400) return `${Math.floor(s / 3600)}j`;
-  if (s < 7 * 86_400) return `${Math.floor(s / 86_400)}h`;
+  if (s < 86_400) return `${Math.floor(s / 3600)}h`;
+  if (s < 7 * 86_400) return `${Math.floor(s / 86_400)}d`;
   const d = new Date(date);
-  return `${d.getDate()} ${MONTHS_ID[d.getMonth()]}`;
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }
 
-/** A full date for the reader: "Rab, 30 Des 2026 10.18". */
+/** A full date for the reader: "Wed, 30 Dec 2026 10:18". */
 export function fullDate(date) {
   if (!date) return "";
   const d = new Date(date);
-  const day = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][d.getDay()];
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()];
   const p = n => String(n).padStart(2, "0");
-  return `${day}, ${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()} ${p(d.getHours())}.${p(d.getMinutes())}`;
+  return `${day}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 /** True when a source's cache entry is missing or older than the TTL (or RETRY_MS after a failure). */

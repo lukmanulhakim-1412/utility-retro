@@ -5,16 +5,16 @@
 //   full:   the feed carries the whole article as HTML, so the reader can skip fetching the page.
 
 export const CATEGORIES = [
-  { id: "semua", label: "Semua" },
-  { id: "nasional", label: "Nasional" },
-  { id: "internasional", label: "Internasional" },
-  { id: "olahraga", label: "Olahraga" },
-  { id: "teknologi", label: "Teknologi" },
+  { id: "semua", label: "All" },
+  { id: "nasional", label: "National" },
+  { id: "internasional", label: "World" },
+  { id: "olahraga", label: "Sports" },
+  { id: "teknologi", label: "Technology" },
   { id: "developer", label: "Developer" },
-  { id: "hiburan", label: "Hiburan" },
-  { id: "sains", label: "Sains" },
-  { id: "kesehatan", label: "Kesehatan" },
-  { id: "gaya-hidup", label: "Gaya Hidup" },
+  { id: "hiburan", label: "Entertainment" },
+  { id: "sains", label: "Science" },
+  { id: "kesehatan", label: "Health" },
+  { id: "gaya-hidup", label: "Lifestyle" },
 ];
 
 export const ALL = "semua";

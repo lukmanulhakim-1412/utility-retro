@@ -122,17 +122,17 @@ function hnSummary(desc) {
   const points = /Points:\s*(\d+)/i.exec(desc)?.[1];
   const comments = /#\s*Comments:\s*(\d+)/i.exec(desc)?.[1];
   const body = plain(desc.split(/<hr\s*\/?>/i)[0].replace(/<p>\s*(Article URL|Comments URL|Points|#\s*Comments):[\s\S]*?<\/p>/gi, ""));
-  const counts = [points && `${points} poin`, comments && `${comments} komentar`].filter(Boolean).join(" · ");
+  const counts = [points && `${points} points`, comments && `${comments} comments`].filter(Boolean).join(" · ");
   return [counts, body].filter(Boolean).join(" — ");
 }
 
-/** Parses feed XML. Throws "Bukan RSS/Atom" for anything else. `source` decides the kind and the base URL. */
+/** Parses feed XML. Throws "Not an RSS/Atom feed" for anything else. `source` decides the kind and the base URL. */
 export function parseFeed(xml, source = {}, max = MAX_ITEMS) {
-  if (typeof xml !== "string") throw new Error("Bukan RSS/Atom");
+  if (typeof xml !== "string") throw new Error("Not an RSS/Atom feed");
   const head = xml.slice(0, 4000);
   const atom = /<feed\b[^>]*xmlns\s*=\s*["']http:\/\/www\.w3\.org\/2005\/Atom/i.test(head) || (/<feed\b/i.test(head) && !/<rss\b|<rdf:RDF\b/i.test(head));
   const rss = /<rss\b|<rdf:RDF\b|<channel\b/i.test(head);
-  if (!atom && !rss) throw new Error("Bukan RSS/Atom");
+  if (!atom && !rss) throw new Error("Not an RSS/Atom feed");
   const body = xml.replace(/<!--[\s\S]*?-->/g, "");
   const channel = atom ? body.split(/<entry\b/i)[0] : child(body, "channel") || body;
   const title = text(child(channel.split(/<item\b/i)[0], "title"));
@@ -170,7 +170,7 @@ export function parseFeed(xml, source = {}, max = MAX_ITEMS) {
   }
   if (!items.length && !blocks.length && !/<(item|entry)\b/i.test(body)) {
     // A feed with no items is still a feed; only refuse what has neither the root nor items.
-    if (!title) throw new Error("Bukan RSS/Atom");
+    if (!title) throw new Error("Not an RSS/Atom feed");
   }
   return { title, items };
 }

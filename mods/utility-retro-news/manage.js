@@ -1,5 +1,5 @@
-// "Kelola sumber" dialog: every source with an on/off switch, grouped by category; the person's own feeds can be
-// removed (click twice). "+ Sumber" opens the add form: URL, name and a category (an existing one or a new one).
+// "Manage sources" dialog: every source with an on/off switch, grouped by category; the person's own feeds can be
+// removed (click twice). "+ Source" opens the add form: URL, name and a category (an existing one or a new one).
 // Saving fetches the URL once and only stores it when it parses as RSS/Atom with at least one item.
 // The config lives in shared(CONFIG_KEY), so the panel follows every change at once.
 import { div, svg } from "gpui-kit";
@@ -33,9 +33,9 @@ export class Manage {
       s.on("submit", (_e, cx) => this.next(key, cx));
       return s;
     };
-    this.url = input("https://contoh.com/feed", "url");
-    this.name = input(`Nama (maks ${NAME_MAX})`, "name");
-    this.newCategory = input(`Kategori baru (maks ${CATEGORY_MAX})`, "category");
+    this.url = input("https://example.com/feed", "url");
+    this.name = input(`Name (${NAME_MAX} max)`, "name");
+    this.newCategory = input(`New category (${CATEGORY_MAX} max)`, "category");
   }
 
   // Enter in URL goes to Nama; Enter in Nama saves (or goes to a new category's field when that's picked).
@@ -94,7 +94,7 @@ export class Manage {
       try {
         const { text } = await getText(v.source.url, acx);
         const feed = parseFeed(text, { url: v.source.url });
-        if (!feed.items.length) error = "Feed kosong (tidak ada item)";
+        if (!feed.items.length) error = "The feed is empty (no items)";
       } catch (e) { error = String(e?.message ?? e).slice(0, 60); }
       if (this.closed || attempt !== this.attempt) return;
       this.checkingUrl = false;
@@ -132,16 +132,16 @@ export class Manage {
       .child(div().size(28).flex_none().flex().items_center().justify_center().rounded(R(7)).border_1().border_color(t.input).bg(t.raised)
         .child(svg(`${ICON}/news.svg`).size(15).text_color(t.accent)))
       .child(v_flex().min_w(0)
-        .child(div().text_size(15).font_semibold().child(add ? "Tambah sumber" : "Kelola sumber"))
-        .child(div().text_size(11.5).text_color(t.dim).truncate().child(add ? "Feed RSS atau Atom, alamat https://" : "Nyalakan, matikan, atau tambah feed sendiri")))
+        .child(div().text_size(15).font_semibold().child(add ? "Add source" : "Manage sources"))
+        .child(div().text_size(11.5).text_color(t.dim).truncate().child(add ? "An RSS or Atom feed at an https:// address" : "Turn sources on or off, or add your own feeds")))
       .child(div().flex_1())
       .when(!add, el => el.child(div().id("news-add-source").h(24).px(10).flex_none().flex().items_center().rounded(R(12)).cursor_pointer()
         .bg(t.solid).text_color(t.solid_foreground).text_size(11.5).font_semibold().hover(s => s.opacity(0.85))
-        .accessibility_label("Tambah sumber").on_mouse_down("left", stop)
-        .on_click((_e, cx) => { cx.stop_propagation(); this.startAdd(cx); }).child("+ Sumber")))
+        .accessibility_label("Add source").on_mouse_down("left", stop)
+        .on_click((_e, cx) => { cx.stop_propagation(); this.startAdd(cx); }).child("+ Source")))
       .child(h_flex().id("news-sources-esc").h(22).px(8).items_center().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
         .text_size(11).text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
-        .accessibility_label(add ? "Kembali" : "Tutup").tooltip(add ? "Kembali (Esc)" : "Tutup (Esc)")
+        .accessibility_label(add ? "Back" : "Close").tooltip(add ? "Back (Esc)" : "Close (Esc)")
         .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); if (add) this.back(cx); else this.dismiss(); })
         .child("Esc"));
   }
@@ -156,14 +156,14 @@ export class Manage {
     const toggle = (id, on, action) => h_flex().id(id).w(36).h(20).px(3).flex_none().items_center()
       .when(on, el => el.justify_end())
       .rounded(R(10)).border_1().border_color(on ? t.accent : t.input).bg(on ? t.selected : t.background).cursor_pointer()
-      .accessibility_label(on ? "Matikan" : "Nyalakan")
+      .accessibility_label(on ? "Turn off" : "Turn on")
       .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); action(cx); })
       .child(div().size(12).rounded(R(6)).bg(on ? t.accent : t.dim));
 
     const row = (g, s, last) => {
       const on = !off.has(s.id);
       const flip = cx => { this.armed = ""; this.write(toggleSource(this.config(), s.id, !on)); cx.notify(); };
-      const shared2 = s.categories.length > 1 ? ` · juga di ${s.categories.filter(c => c !== g.id).map(c => categoryOptions(config).find(o => o.id === c)?.label ?? c).join(", ")}` : "";
+      const shared2 = s.categories.length > 1 ? ` · also in ${s.categories.filter(c => c !== g.id).map(c => categoryOptions(config).find(o => o.id === c)?.label ?? c).join(", ")}` : "";
       const armed = this.armed === s.id;
       return h_flex().id(`news-src-${g.id}-${s.id}`).h(44).flex_none().px(12).gap(10).items_center()
         .when(!last, el => el.border_b(1).border_color(t.border))
@@ -171,12 +171,12 @@ export class Manage {
         .on_click((_e, cx) => { cx.stop_propagation(); flip(cx); })
         .child(v_flex().flex_1().min_w(0)
           .child(div().text_size(12.5).truncate().text_color(on ? t.foreground : t.dim).child(s.name))
-          .child(div().text_size(11).truncate().text_color(t.dim).child(`${hostOf(s.url)}${s.custom ? " · milik sendiri" : ""}${shared2}`)))
+          .child(div().text_size(11).truncate().text_color(t.dim).child(`${hostOf(s.url)}${s.custom ? " · yours" : ""}${shared2}`)))
         .when(Boolean(s.custom), el => el.child(div().id(`news-del-${g.id}-${s.id}`).h(26).flex_none().flex().items_center().justify_center()
           .rounded(R(6)).cursor_pointer().text_size(11.5).font_medium()
-          .when(armed, e2 => e2.px(10).bg(ERROR).text_color(t.solid_foreground).hover(st => st.opacity(0.9)).child("Hapus?"))
+          .when(armed, e2 => e2.px(10).bg(ERROR).text_color(t.solid_foreground).hover(st => st.opacity(0.9)).child("Delete?"))
           .when(!armed, e2 => e2.w(26).text_color(t.muted).hover(st => st.bg("#ef444426").text_color(ERROR)).child(svg(`${ICON}/trash.svg`).size(13)))
-          .accessibility_label(armed ? "Konfirmasi hapus" : "Hapus sumber").tooltip(armed ? "Klik lagi untuk menghapus" : "Hapus sumber")
+          .accessibility_label(armed ? "Confirm delete" : "Delete source").tooltip(armed ? "Click again to delete" : "Delete source")
           .on_mouse_down("left", stop)
           .on_click((_e, cx) => {
             cx.stop_propagation();
@@ -191,7 +191,7 @@ export class Manage {
 
     const activeCount = sources.filter(s => !off.has(s.id)).length;
     return v_flex().flex_1().min_h(0).gap(8)
-      .child(div().flex_none().text_size(11.5).text_color(t.dim).child(`${activeCount} dari ${sources.length} sumber aktif · ${config.custom.length} milik sendiri`))
+      .child(div().flex_none().text_size(11.5).text_color(t.dim).child(`${activeCount} of ${sources.length} sources on · ${config.custom.length} yours`))
       .child(v_flex().id("news-src-list").flex_1().min_h(0).overflow_y_scrollbar().mode("hover").gap(12).pr(4)
         .children(groups.map(g => v_flex().flex_none().gap(6)
           .child(div().text_size(12).font_semibold().text_color(t.muted).child(g.label))
@@ -227,19 +227,19 @@ export class Manage {
       .text_size(12).font_medium().text_color(t.accent_foreground ?? t.background).opacity(busy ? 0.6 : 1)
       .on_mouse_down("left", stop)
       .when(!busy, el => el.cursor_pointer().hover(s => s.opacity(0.9)).on_click((_e, cx) => { cx.stop_propagation(); this.save(cx); }))
-      .child(busy ? "Mengecek…" : "Simpan");
+      .child(busy ? "Checking…" : "Save");
     const cancel = h_flex().id("news-cancel-source").h(30).px(12).items_center().flex_none().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
       .text_size(12).text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
-      .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); this.back(cx); }).child("Batal");
+      .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); this.back(cx); }).child("Cancel");
 
     return v_flex().id("news-add-form").flex_1().min_h(0).gap(14).overflow_y_scrollbar()
       .child(field("URL feed", input(this.url, "url")))
-      .child(field("Nama", input(this.name, "name")))
-      .child(field("Kategori", v_flex().gap(8)
-        .child(h_flex().gap(6).flex_wrap().children(categoryOptions(config).map(c => chip(c.label, c.label))).child(chip(NEW, "+ Kategori baru")))
+      .child(field("Name", input(this.name, "name")))
+      .child(field("Category", v_flex().gap(8)
+        .child(h_flex().gap(6).flex_wrap().children(categoryOptions(config).map(c => chip(c.label, c.label))).child(chip(NEW, "+ New category")))
         .when(this.pick === NEW, el => el.child(input(this.newCategory, "category")))))
       .child(div().flex_none().min_h(18).text_size(12).text_color(this.error ? ERROR : t.dim)
-        .child(this.error || (busy ? "Mengambil feed untuk memastikan alamatnya benar…" : "Feed diambil sekali untuk dicek sebelum disimpan.")))
+        .child(this.error || (busy ? "Fetching the feed to make sure the address works…" : "The feed is fetched once to check it before it is saved.")))
       .child(h_flex().flex_none().gap(8).child(div().flex_1()).child(cancel).child(primary));
   }
 }

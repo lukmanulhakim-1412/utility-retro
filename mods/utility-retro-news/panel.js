@@ -21,7 +21,7 @@ const CACHE_KEY = "cache.v1";
 const CATEGORY_KEY = "category";
 const CONCURRENCY = 4;
 
-const reason = e => String(e?.message ?? e ?? "Gagal").slice(0, 60);
+const reason = e => String(e?.message ?? e ?? "Failed").slice(0, 60);
 
 function loadCache() {
   try {
@@ -216,25 +216,25 @@ export class Panel {
 
     const manage = div().id("news-empty-manage").h(26).px(12).flex().items_center().rounded(R(13)).cursor_pointer()
       .border_1().border_color(t.border).text_size(11.5).text_color(t.foreground).hover(s => s.bg(t.hover))
-      .on_click(() => this.openSources()).child("Kelola sumber");
+      .on_click(() => this.openSources()).child("Manage sources");
 
-    const list = !sources.length ? empty("Semua sumber nonaktif", manage)
+    const list = !sources.length ? empty("All sources are off", manage)
       : rows.length ? v_flex().id("news-list").flex_1().min_h(0).overflow_y_scrollbar().mode("hover").children(rows.map(row))
-      : this.busy || !last ? empty(this.busy ? "Memuat berita…" : bad.length ? "Berita belum bisa dimuat" : "Memuat berita…")
-      : empty("Belum ada berita di kategori ini");
+      : this.busy || !last ? empty(this.busy ? "Loading news…" : bad.length ? "Could not load the news" : "Loading news…")
+      : empty("No news in this category yet");
 
-    const status = this.busy ? `Memuat ${this.progress.done}/${this.progress.total}`
-      : last ? (relative(last, now) === "baru" ? "baru saja" : `${relative(last, now)} lalu`) : "";
+    const status = this.busy ? `Loading ${this.progress.done}/${this.progress.total}`
+      : last ? (relative(last, now) === "now" ? "just now" : `${relative(last, now)} ago`) : "";
 
     return v_flex().size_full().bg(t.background).text_color(t.foreground)
       .child(h_flex().h(40).px(12).gap(8).items_center().flex_none()
         .child(div().text_size(13).font_semibold().child("News"))
         .child(div().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(status))
         .when(bad.length > 0 && !this.busy, el => el.child(div().id("news-failed").flex_none().text_size(11.5).text_color(ERROR)
-          .tooltip(`Gagal: ${bad.map(s => `${s.name} (${this.cache[s.id]?.error})`).join(", ")}`).child(`· ${bad.length} gagal`)))
+          .tooltip(`Failed: ${bad.map(s => `${s.name} (${this.cache[s.id]?.error})`).join(", ")}`).child(`· ${bad.length} failed`)))
         .child(div().flex_1())
-        .child(iconButton("news-refresh", "refresh", this.busy ? "Memuat…" : "Muat ulang", () => this.kick(true), this.busy || !sources.length))
-        .child(iconButton("news-sources", "sliders", "Kelola sumber", () => this.openSources())))
+        .child(iconButton("news-refresh", "refresh", this.busy ? "Loading…" : "Refresh", () => this.kick(true), this.busy || !sources.length))
+        .child(iconButton("news-sources", "sliders", "Manage sources", () => this.openSources())))
       .when(chips.length > 0, el => el.child(h_flex().px(12).pb(8).gap(6).flex_wrap().flex_none().children(chips.map(chip))))
       .child(div().h(1).w_full().bg(t.border).flex_none())
       .child(list);

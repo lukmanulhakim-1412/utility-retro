@@ -253,7 +253,7 @@ function toMarkdown(list) {
     }
   }
   let md = parts.join("\n\n");
-  if (md.length > MARKDOWN_MAX) md = md.slice(0, md.lastIndexOf("\n\n", MARKDOWN_MAX)) + "\n\n*…artikel dipotong.*";
+  if (md.length > MARKDOWN_MAX) md = md.slice(0, md.lastIndexOf("\n\n", MARKDOWN_MAX)) + "\n\n*…article cut short.*";
   return md;
 }
 

@@ -115,26 +115,26 @@ When the sidebar is narrower than 160 px it becomes a rail:
       times) and Delete: the first click turns it into "Delete? Click again" for 3 s, the second moves the
       file to the Trash. "+ New" opens an empty note in Edit; closing it empty leaves no file.
   - **News** (`utility-retro-news`, one mod with three views chosen by `props().view`): header "News" with the age of the
-    last update (or "Memuat n/N"), "· N gagal" in red with the reasons as a tooltip, a refresh and a sliders button; then
-    wrapping 24 px chips (accent border and olive fill when chosen) for Semua and each category that has an active source;
-    then text rows: the title in 12.8 px clipped to two 18 px lines, a 16 px source badge and the age ("5m", "3j", "2h").
+    last update ("7m ago", or "Loading n/N"), "· N failed" in red with the reasons as a tooltip, a refresh and a sliders button; then
+    wrapping 24 px chips (accent border and olive fill when chosen) for All and each category (National, World, Sports, Technology, Developer, Entertainment, Science, Health, Lifestyle, then your own) that has an active source;
+    then text rows: the title in 12.8 px clipped to two 18 px lines, a 16 px source badge and the age ("5m", "3h", "2d").
     Built-in feeds live in `sources.js` (CNN Indonesia nasional/olahraga/teknologi/hiburan/gaya-hidup, ANTARA terkini, CNBC
-    Indonesia news, BBC world/sport/science/health, WIRED, The Verge, hnrss front page, dev.to); Kesehatan also takes CNN
+    Indonesia news, BBC world/sport/science/health, WIRED, The Verge, hnrss front page, dev.to); Health also takes CNN
     Gaya Hidup items from section 255 or with health words. One worker loop fetches with `fetch()`, four at a time, 10 s
     timeout, at most 40 items per feed and 150 rows; stale after 30 minutes (5 after a failure), checked by a 60 s timer.
     The cache sits in the mod's localStorage (active sources only, no HTML or images). The config is shared
     `utility-retro-news.config` = `{ disabled, custom }` so the dialog and the panel agree at once.
-    The reader dialog (820 × 680, Retro frame) shows source badge, title 19 px, "author · source · date · N menit baca",
-    an accent "Buka di browser" (`cx.open_url`, http/https only), "Salin link" ("Tersalin" for 1.5 s) and "Komentar" for
+    The reader dialog (820 × 680, Retro frame) shows source badge, title 19 px, "author · source · date · N min read",
+    an accent "Open in browser" (`cx.open_url`, http/https only), "Copy link" ("Copied" for 1.5 s) and "Comments" for
     HN, then the story in `TextView.markdown(...).raw_html(false)`. The story comes from the feed's own HTML (dev.to) or
     the page: a small HTML tree parser, site rules (BBC `<article>`, CNN/CNBC `.detail-text`, WIRED `.body__inner-container`,
     Verge article-body components, dev.to `#article-body`), else Readability-style paragraph scoring; junk containers
     and lines (ads, Pilihan Redaksi, Baca juga, bylines, sign-offs) are dropped; JSON-LD `articleBody` when the page is thin.
-    No story (a BBC video) shows the summary and "Isi lengkap tidak tersedia".
+    No story (a BBC video) shows the summary and "The full article is not available here".
     The sources dialog (600 × 620) lists every source per category with a square switch (whole row toggles); your own
-    feeds have a trash button that turns into a red "Hapus?" for 3 s. "+ Sumber" shows URL, Nama and Kategori chips with
-    "+ Kategori baru"; Enter/Tab move on; Simpan checks https, duplicates, lengths (24/20) and 30 feeds max, then fetches
-    and parses the feed ("Mengecek…"), and shows red errors such as "Bukan RSS/Atom", "HTTP 404" or "Timeout".
+    feeds have a trash button that turns into a red "Delete?" for 3 s. "+ Source" shows URL, Name and Category chips with
+    "+ New category"; Enter/Tab move on; Save checks https, duplicates, lengths (24/20) and 30 feeds max, then fetches
+    and parses the feed ("Checking…"), and shows red errors such as "Not an RSS/Atom feed", "HTTP 404" or "Timeout".
   - **Tools**: a list of DevOps tools (icon, name, one line about it); clicking a row opens that tool's
     dialog. **Base64** (820×540, centered, not draggable; a click outside or Esc closes it): Encode | Decode
     switch, then two equal columns with a title, a character count and Copy ("✓ Copied" for 1.5 s);
@@ -303,9 +303,9 @@ When the sidebar is narrower than 160 px it becomes a rail:
 ` between lines.
 - Tools > Password Generator: length 24 with Special off and Exclude on gives 24 characters from a pool of 55,
   none of `il1Lo0O`; Copy puts exactly that on the clipboard.
-- News: the chips show only categories with an active source; Teknologi lists CNN ID, Verge and WIRED items newest
+- News: the chips show only categories with an active source; Technology lists CNN ID, Verge and WIRED items newest
   first; a CNN ID article opens as Markdown without "ADVERTISEMENT" or "Pilihan Redaksi"; a BBC video falls back to
-  its summary. Kelola sumber > + Sumber with `https://9to5mac.com/feed/`, a name and a new category makes that chip
+  its summary. Manage sources > + Source with `https://9to5mac.com/feed/`, a name and a new category makes that chip
   appear; turning a source off removes its items.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.
