@@ -3,7 +3,7 @@
 A dark, square Herdr layout for working with coding agents on a Mac. On the left, one sidebar
 tree shows the spaces and their agents, and below it a chartreuse seven-segment clock and an AI usage
 meter. On the right, the terminals sit on a charcoal card with a hard two-step shadow, under a tab bar
-with icon buttons for the Files, Git, Todo, Bookmarks, Notes and Tools panels. Those panels open on a second shadowed
+with icon buttons for the Files, Git, Todo, Bookmarks, Notes, Tools and News panels. Those panels open on a second shadowed
 card. Nothing is rounded and nothing blurs.
 
 ![Utility Retro](preview.png)
@@ -44,7 +44,7 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
   - The close button is an 18 px bordered square that only shows while the pointer is on the active tab
     (its slot stays, so the tab never changes width). It is `border`/`muted` and turns brick red
     (`#9c4a3c55`, icon `#e0917f`) when hovered. "+" is a 24 px bordered square.
-  - On the right are icon-only buttons for Files, Changes, Todo, Bookmarks, Notes and Tools. The open panel's button has a
+  - On the right are icon-only buttons for Files, Changes, Todo, Bookmarks, Notes, Tools and News. The open panel's button has a
     2 px accent border and the same hard shadow.
 - **Main card**: the active tab's panes on `background`, each with a 2 px border.
   - The focused pane has a 2 px accent border, even when it is alone.
@@ -54,7 +54,7 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
   - The card has the two-step hard shadow, built from layout rows and columns (3 px `#a8b520`, then 3 px
     `#5c6412`).
 - **Side panel** (374 px incl. shadow, 280 to 900, hidden until a panel button is clicked): a stack of
-  Files, Changes (Git panel), Todo, Bookmarks, Notes and Tools inside a 2 px border, with the same hard shadow in grey (`#4a473e`, then `#2e2c27`). Each panel
+  Files, Changes (Git panel), Todo, Bookmarks, Notes, Tools and News inside a 2 px border, with the same hard shadow in grey (`#4a473e`, then `#2e2c27`). Each panel
   is bare (no own frame).
 
 When the sidebar is narrower than 160 px it becomes a rail:
@@ -114,6 +114,27 @@ When the sidebar is narrower than 160 px it becomes a rail:
     - The footer shows "Created 29 Dec 2026, 17:55 · Edited 2m ago" (from the file's birth and change
       times) and Delete: the first click turns it into "Delete? Click again" for 3 s, the second moves the
       file to the Trash. "+ New" opens an empty note in Edit; closing it empty leaves no file.
+  - **News** (`utility-retro-news`, one mod with three views chosen by `props().view`): header "News" with the age of the
+    last update (or "Memuat n/N"), "· N gagal" in red with the reasons as a tooltip, a refresh and a sliders button; then
+    wrapping 24 px chips (accent border and olive fill when chosen) for Semua and each category that has an active source;
+    then text rows: the title in 12.8 px clipped to two 18 px lines, a 16 px source badge and the age ("5m", "3j", "2h").
+    Built-in feeds live in `sources.js` (CNN Indonesia nasional/olahraga/teknologi/hiburan/gaya-hidup, ANTARA terkini, CNBC
+    Indonesia news, BBC world/sport/science/health, WIRED, The Verge, hnrss front page, dev.to); Kesehatan also takes CNN
+    Gaya Hidup items from section 255 or with health words. One worker loop fetches with `fetch()`, four at a time, 10 s
+    timeout, at most 40 items per feed and 150 rows; stale after 30 minutes (5 after a failure), checked by a 60 s timer.
+    The cache sits in the mod's localStorage (active sources only, no HTML or images). The config is shared
+    `utility-retro-news.config` = `{ disabled, custom }` so the dialog and the panel agree at once.
+    The reader dialog (820 × 680, Retro frame) shows source badge, title 19 px, "author · source · date · N menit baca",
+    an accent "Buka di browser" (`cx.open_url`, http/https only), "Salin link" ("Tersalin" for 1.5 s) and "Komentar" for
+    HN, then the story in `TextView.markdown(...).raw_html(false)`. The story comes from the feed's own HTML (dev.to) or
+    the page: a small HTML tree parser, site rules (BBC `<article>`, CNN/CNBC `.detail-text`, WIRED `.body__inner-container`,
+    Verge article-body components, dev.to `#article-body`), else Readability-style paragraph scoring; junk containers
+    and lines (ads, Pilihan Redaksi, Baca juga, bylines, sign-offs) are dropped; JSON-LD `articleBody` when the page is thin.
+    No story (a BBC video) shows the summary and "Isi lengkap tidak tersedia".
+    The sources dialog (600 × 620) lists every source per category with a square switch (whole row toggles); your own
+    feeds have a trash button that turns into a red "Hapus?" for 3 s. "+ Sumber" shows URL, Nama and Kategori chips with
+    "+ Kategori baru"; Enter/Tab move on; Simpan checks https, duplicates, lengths (24/20) and 30 feeds max, then fetches
+    and parses the feed ("Mengecek…"), and shows red errors such as "Bukan RSS/Atom", "HTTP 404" or "Timeout".
   - **Tools**: a list of DevOps tools (icon, name, one line about it); clicking a row opens that tool's
     dialog. **Base64** (820×540, centered, not draggable; a click outside or Esc closes it): Encode | Decode
     switch, then two equal columns with a title, a character count and Copy ("✓ Copied" for 1.5 s);
@@ -282,6 +303,10 @@ When the sidebar is narrower than 160 px it becomes a rail:
 ` between lines.
 - Tools > Password Generator: length 24 with Special off and Exclude on gives 24 characters from a pool of 55,
   none of `il1Lo0O`; Copy puts exactly that on the clipboard.
+- News: the chips show only categories with an active source; Teknologi lists CNN ID, Verge and WIRED items newest
+  first; a CNN ID article opens as Markdown without "ADVERTISEMENT" or "Pilihan Redaksi"; a BBC video falls back to
+  its summary. Kelola sumber > + Sumber with `https://9to5mac.com/feed/`, a name and a new category makes that chip
+  appear; turning a source off removes its items.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.
 - Clock on Small hides the LCD block and shows "hh:mm AM  Wed 30 Dec" in the footer; Off shows only the gear.

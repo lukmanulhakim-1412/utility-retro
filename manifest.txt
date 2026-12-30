@@ -31,6 +31,7 @@ mods/utility-retro-tool-base64/
 mods/utility-retro-tool-text-comparer/
 mods/utility-retro-tool-text-analyzer/
 mods/utility-retro-tool-password/
+mods/utility-retro-news/
 mods/agent-usage/
 mods/file-editor/
 mods/editor-links/

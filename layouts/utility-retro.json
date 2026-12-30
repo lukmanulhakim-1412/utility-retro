@@ -430,6 +430,16 @@
                                   "bare": true
                                 }
                               }
+                            },
+                            {
+                              "id": "news",
+                              "type": "block",
+                              "content": {
+                                "mod": "utility-retro-news",
+                                "props": {
+                                  "bare": true
+                                }
+                              }
                             }
                           ],
                           "active": "files",

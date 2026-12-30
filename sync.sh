@@ -12,7 +12,7 @@ HELPER="$REPO/scripts/helper.py"
 
 EXCLUDES=(--exclude 'personal.js' --exclude 'gpui-kit.d.ts' --exclude 'jsconfig.json'
           --exclude '*.bak*' --exclude '*.pre*' --exclude '*.error' --exclude '.DS_Store'
-          --exclude 'node_modules' --exclude '__pycache__')
+          --exclude 'node_modules' --exclude '__pycache__' --exclude 'fixtures')
 
 while IFS= read -r entry; do
   case "$entry" in ''|'#'*) continue ;; esac
