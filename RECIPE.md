@@ -32,8 +32,9 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
     blinking colon sits between hours and minutes. To the right, AM/PM (12 px) sits over two small
     14×18 px seconds digits. Under them, the date reads "Tue, 29 Dec 2026". The tooltip shows the full
     local time.
-  - **Agent usage** (62 px): one row per agent with a plan (icon, name, bar, percent), then a line
-    such as "both will last".
+  - **Agent usage** (30 px): one line with up to three agents, each its icon, percent and a 3 px bar, then
+    the refresh button; the forecast ("both will last") and each agent's reading are the tooltip. More
+    agents, a sign-in or a narrow sidebar fall back to one row per agent (62 px or more).
   - **Footer** (32 px): a settings gear on the right. With the Clock option on Small, the left side
     shows "06:38 AM" in the accent color and "Wed 30 Dec" in `dim`, redrawn once a minute.
   - The Spaces heading has a machine button (monitor or server icon, opens the machine picker) next to "+".
@@ -44,8 +45,9 @@ weight 500, with 6 px vertical and 18 px horizontal padding. The system title ba
   - The close button is an 18 px bordered square that only shows while the pointer is on the active tab
     (its slot stays, so the tab never changes width). It is `border`/`muted` and turns brick red
     (`#9c4a3c55`, icon `#e0917f`) when hovered. "+" is a 24 px bordered square.
-  - On the right are icon-only buttons for Files, Changes, Todo, Bookmarks, Notes, Tools and News. The open panel's button has a
-    2 px accent border and the same hard shadow.
+  - On the right are icon buttons for Files, Changes, Todo, Bookmarks, Notes, Tools and News. The open panel's button also
+    shows its name ("Files") and has a 2 px accent border and the same hard shadow.
+  - The active tab's name may use up to 420 px of free room before it is cut (other tabs 170 px).
 - **Main card**: the active tab's panes on `background`, each with a 2 px border.
   - The focused pane has a 2 px accent border, even when it is alone.
   - The other panes fade under a 0.3 veil. Panes are 2 px apart.
@@ -294,6 +296,8 @@ When the sidebar is narrower than 160 px it becomes a rail:
 - The usage widget shows a row for each installed agent CLI that has a plan (with `node` installed).
   `cmd-shift-u` opens the dashboard.
 - Clicking Files, Changes, Todo, Bookmarks and Notes in the tab bar opens each panel on the shadowed side card.
+- The Agent Usage dashboard (Cmd-Shift-U) is a square dialog with the same two-step hard shadow (its mod.json overlay
+  has `"frame": "none"`; the mod draws the frame).
   Clicking again closes it.
 - In Files:
   - Double-clicking a file opens it in the editor beside the terminal.

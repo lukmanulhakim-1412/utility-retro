@@ -42,8 +42,13 @@ const LIMITS_TIMEOUT = 20_000, ONLINE_TIMEOUT = 35_000, MISTRAL_TIMEOUT = 50_000
 const SNAPSHOT = () => `${home()}/.local/state/herdr-usage/view.json`;
 const CODEX_SESSIONS = () => `${home()}/.codex/sessions`;
 const SIDE_ID = "usage-side", SIDE_H = 62, SIDE_H3 = 84, MAX_ROWS = 6;
+// Local edit (Retro): up to COMPACT_MAX agents with a reading share one 30 px line in the sidebar
+// ("icon 0% bar  icon 77% bar  refresh"); the forecast ("both will last") moves to the line's tooltip.
+const SIDE_H1 = 30, COMPACT_MAX = 3, COMPACT_MIN_WIDTH = 200;
 const AUTO_HEIGHT = "usage-side.autoHeight";
-const heightFor = rows => rows < 3 ? SIDE_H : SIDE_H3 + (Math.min(MAX_ROWS, rows) - 3) * 20;
+const compactFits = (rows, width) => rows.length > 0 && rows.length <= COMPACT_MAX && width >= COMPACT_MIN_WIDTH
+  && !rows.some(x => x.login || x.reset);
+const heightFor = (rows, compact = false) => compact ? SIDE_H1 : rows < 3 ? SIDE_H : SIDE_H3 + (Math.min(MAX_ROWS, rows) - 3) * 20;
 export const DASHBOARD_LIMITS = "agent-usage.limits";
 const TICK = 10 * 60_000; // was 60_000: Claude and Kiro are checked every 10 minutes
 const SLOW_POLL = 10 * 60_000;
@@ -522,11 +527,11 @@ export default class Glance {
 
   // Retain user heights. Besides the original 62/84 px presets, only resize from a height
   // the widget set itself (including a size restored across an app restart).
-  fitBlock(rows) {
+  fitBlock(rows, compact = false) {
     const px = find(layout(), SIDE_ID)?.size?.px;
-    const want = heightFor(rows);
+    const want = heightFor(rows, compact);
     if (px == null || px === want) return;
-    if (px !== SIDE_H && px !== SIDE_H3 && String(px) !== localStorage.getItem(AUTO_HEIGHT)) return;
+    if (px !== SIDE_H && px !== SIDE_H3 && px !== SIDE_H1 && String(px) !== localStorage.getItem(AUTO_HEIGHT)) return;
     try {
       run("layout.resize", { id: SIDE_ID, px: want });
       if (want > SIDE_H3) localStorage.setItem(AUTO_HEIGHT, String(want));
@@ -587,11 +592,15 @@ export default class Glance {
   render(cx) {
     if (!this.follow(cx)) return div().size_0();
     const rows = this.shown ?? [];
-    if (this.rowCount !== rows.length && !checking()) {
+    const width = sidebarWidth();
+    const compact = width >= 160 && compactFits(rows, width);
+    if ((this.rowCount !== rows.length || this.compact !== compact) && !checking()) {
       this.rowCount = rows.length;
-      cx.spawn(async (cx) => { await cx.sleep(0); if (usageOn()) this.fitBlock(this.rowCount); });
+      this.compact = compact;
+      cx.spawn(async (cx) => { await cx.sleep(0); if (usageOn()) this.fitBlock(this.rowCount, this.compact); });
     }
-    const t = theme(), width = sidebarWidth();
+    const t = theme();
+    if (compact) return this.line(t, rows);
     return width < 160
       ? v_flex().size_full().items_center().pb(2).child(this.rail(t, rows)).child(this.refreshButton(t))
       : this.side(t, rows, width);
@@ -636,6 +645,27 @@ export default class Glance {
 
   scrollRows(rows) {
     return rows.length > MAX_ROWS || (find(layout(), SIDE_ID)?.size?.px ?? Infinity) < heightFor(rows.length);
+  }
+
+  // Local edit (Retro): every agent on one line, each "icon pct bar"; the forecast is the line's tooltip.
+  line(t, rows) {
+    const x = widgetForecast(rows, this.hoverAgent);
+    const all = rows.map((r) => this.tip(r)).join("\n");
+    const el = h_flex().id("usage-side").size_full().px(8).gap(10).items_center().rounded(R(7)).cursor_pointer()
+      .hover((st) => st.bg(t.hover)).on_click(() => this.open())
+      .tooltip(x?.words ? `${x.words}\n${all}` : all);
+    for (const r of rows) {
+      el.child(h_flex().id(`usage-row-${r.agent}`).flex_1().min_w(0).gap(5).items_center()
+        .on_hover((over, cx) => {
+          if (!over && this.hoverAgent !== r.agent) return;
+          this.hoverAgent = over ? r.agent : null;
+          cx.notify();
+        })
+        .child(agentIcon(r.agent, 12))
+        .child(div().flex_none().whitespace_nowrap().text_size(12).font_semibold().text_color(r.old ? t.dim : r.level === "ok" ? t.foreground : levelColor(r.level, t)).child(`${r.pct}%`))
+        .child(div().flex_1().min_w(14).child(this.track(t, r, 3, 0))));
+    }
+    return v_flex().size_full().px(8).justify_center().child(el.child(this.refreshButton(t).mr(-4)));
   }
 
   side(t, rows, width) {

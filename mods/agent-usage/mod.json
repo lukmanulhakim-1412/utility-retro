@@ -4,7 +4,8 @@
   "overlay": {
     "kind": "dialog",
     "width": 1280,
-    "height": 0.93
+    "height": 0.93,
+    "frame": "none"
   },
   "palette": [
     {

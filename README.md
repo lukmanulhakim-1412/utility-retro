@@ -135,7 +135,7 @@ a block to your own layout (clone a shipped layout first: `herdr-app do layout.c
 | Part | Copy | Add to your layout |
 |---|---|---|
 | Clock | `utility-retro-clock` | `{ "id": "clock", "type": "block", "size": { "px": 76 }, "content": { "mod": "utility-retro-clock" } }` in a column with id `sidebar`. Keep the id `clock`: the clock resizes its own block. |
-| Agent usage | `agent-usage` | `{ "id": "usage-side", "type": "block", "size": { "px": 62 }, "content": { "mod": "agent-usage", "props": { "role": "side" } } }`, and the key `"cmd-shift-u": "mod.open:agent-usage"` |
+| Agent usage | `agent-usage` | `{ "id": "usage-side", "type": "block", "size": { "px": 30 }, "min": 24, "content": { "mod": "agent-usage", "props": { "role": "side" } } }`, and the key `"cmd-shift-u": "mod.open:agent-usage"` |
 | Todo | `utility-retro-todo`, `utility-retro-todo-detail` | `{ "id": "todo", "type": "block", "content": { "mod": "utility-retro-todo" } }` |
 | Notes | `utility-retro-note`, `utility-retro-note-window` | `{ "id": "note", "type": "block", "content": { "mod": "utility-retro-note" } }`, and the `mod:utility-retro-note-window` sections of `keys.json` |
 | Bookmarks | `utility-retro-bookmark`, `utility-retro-bookmark-form`, `utility-retro-bookmark-menu` | `{ "id": "bookmark", "type": "block", "content": { "mod": "utility-retro-bookmark" } }` |
@@ -238,7 +238,7 @@ this folder to keep your data. Data saved by an earlier version (Herdr's `localS
 
 ## Limits
 
-- **Hard-coded layout:** sizes are fixed (sidebar 268 px, clock 76 px, usage 62 px, side panel 374 px).
+- **Hard-coded layout:** sizes are fixed (sidebar 268 px, clock 76 px, usage 30 px (one line; more rows when needed), side panel 374 px).
   Drag dividers to change them; Herdr remembers what you drag.
 - **No Herdr updates:** the copied Herdr mods keep their 0.1.21 behavior. New features of Herdr's sidebar,
   tab bar, pane header, menus and toast do not reach them until this repo is updated.

@@ -1,4 +1,4 @@
-import { R } from "./style.js";
+import { R, framed } from "./style.js";
 // Usage: will the agents' limits last, and what is eating them; then where the usage went over
 // 24 hours, 7 days, 30 days or everything on record; then the year. Opened as a dialog
 // (`mod.open {name: "agent-usage"}`, the palette's "Usage", Cmd+Shift+U). The same mod is the sidebar
@@ -444,7 +444,7 @@ export default class Usage extends View {
       if (!checking()) {
         closeOverlay(this.overlay);
         if (compact) closeOverlay(compact.overlay);
-        else openOverlay({ mod: "agent-usage", kind: "dialog", width: 510, props: { role: "limits" } });
+        else openOverlay({ mod: "agent-usage", kind: "dialog", width: 510, frame: "none", props: { role: "limits" } });
       }
       return;
     }
@@ -2677,13 +2677,16 @@ export default class Usage extends View {
         return div().size_0();
       }
       this.localPoll?.follow(cx);
-      return compactView(this, poll);
+      return this.frame(compactView(this, poll));
     }
     const t0 = Date.now();
     const el = this.draw(cx);
     this.drawMost = Math.max(this.drawMost, Date.now() - t0);
-    return el;
+    return this.frame(el);
   }
+
+  // Local edit (Retro): an overlay copy draws its own frame (it opens with "frame": "none").
+  frame(el) { return this.overlay ? framed(theme(), el) : el; }
 
   draw(cx) {
     const t = theme();

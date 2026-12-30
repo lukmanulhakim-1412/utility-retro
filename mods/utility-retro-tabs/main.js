@@ -318,9 +318,16 @@ export default class Tabs extends View {
     // Keep room for the active tab before giving any of it to the panels.
     const panelWidths = (enabled.includes("files") ? 64 : 0) + (enabled.includes("changes") ? 86 : 0) + 62 + (personal.gemini ? 82 : 0) + 70;
     const iconWidths = enabled.filter(panel => panel === "files" || panel === "changes" || panel === "todo" || panel === "bookmark" || panel === "tools" || panel === "note" || panel === "news").length * 32 + (personal.gemini ? 32 : 0);
+    // The shown panel's button also carries its name ("[icon Files]"); the others stay icons only.
+    const shownPanel = (() => {
+      const p = findNode(root, "panel"), b = findNode(root, "panel-body");
+      return p && !p.hidden ? b?.active ?? null : null;
+    })();
+    const PANEL_NAMES = { files: "Files", changes: "Changes", todo: "Todo", bookmark: "Bookmarks", note: "Notes", tools: "Tools", news: "News" };
+    const activeLabelWidth = shownPanel && PANEL_NAMES[shownPanel] ? 10 + Math.ceil(PANEL_NAMES[shownPanel].length * 7.6) : 0;
     const panelLabels = false; // icons only (was: tabRoom >= 110 + panelWidths)
-    const panelIcons = panelLabels || tabRoom >= 110 + iconWidths;
-    const tabWidth = tabRoom - (panelLabels ? panelWidths : panelIcons ? iconWidths : 0);
+    const panelIcons = panelLabels || tabRoom >= 110 + iconWidths + activeLabelWidth;
+    const tabWidth = tabRoom - (panelLabels ? panelWidths : panelIcons ? iconWidths + activeLabelWidth : 0);
     const narrowTab = tabWidth < 145;
 
     const stop = (_e, cx) => cx.stop_propagation();
@@ -360,7 +367,7 @@ export default class Tabs extends View {
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "utility-retro-menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(div().flex_none().opacity(c.active ? 1 : 0.6)
           .child(program.tint ? svg(program.icon).size(14).text_color(ink) : image(program.icon).size(14))))
-        .child(div().min_w(0).max_w(170).truncate().child(name))
+        .child(div().min_w(0).max_w(c.active ? 420 : 170).truncate().child(name))
         .when(!squeeze && Boolean(c.zoomed), el => el.child(svg("mods/pane/unzoom.svg").size(12).flex_none().text_color(t.accent)))
         .when(!squeeze && c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(!squeeze && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(6).rounded(R(3)).bg(t[c.status])))
@@ -415,7 +422,8 @@ export default class Tabs extends View {
         .accessibility_label(label).when(!panelLabels, el => el.tooltip(label))
         .text_size(12.5).when(on, el => el.bg(t.selected)).text_color(on ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
-        .on_click((_e, cx) => this.choosePanel(space, on ? null : id, cx)).child(svg(icon).size(14)).when(panelLabels, el => el.child(label))
+        .on_click((_e, cx) => this.choosePanel(space, on ? null : id, cx)).child(svg(icon).size(14))
+        .when(panelLabels || on, el => el.child(div().flex_none().whitespace_nowrap().font_medium().child(label)))
         .when(on && retro(), el => el.border_2().border_color(t.accent));
       if (!(on && retro())) return btn;
       // Hard shadow, as on the panels: two 2px steps down and right.
