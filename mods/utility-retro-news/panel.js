@@ -36,6 +36,8 @@ export class Panel {
     this.category = (() => { try { return localStorage.getItem(CATEGORY_KEY) || ALL; } catch { return ALL; } })();
     this.version = 0;               // bumps when cached items change (for the row memo)
     this.memo = { key: "", rows: [] };
+    this.menuOpen = false;          // the category drop-down
+    this.countMemo = null;
     this.configKey = null;
     this.config = normalize(undefined);
     this.sig = signature(this.config);
@@ -190,14 +192,6 @@ export class Panel {
         .on_click((_e, cx) => { cx.stop_propagation(); onClick(cx); }))
       .child(svg(`${ICON}/${icon}.svg`).size(14));
 
-    const chip = c => {
-      const on = this.category === c.id;
-      return div().id(`news-cat-${c.id}`).h(24).px(10).flex_none().flex().items_center().rounded(R(12)).cursor_pointer()
-        .border_1().border_color(on ? t.accent : t.border).bg(on ? t.selected : "#00000000")
-        .text_size(11.5).text_color(on ? t.foreground : t.muted).font_medium()
-        .hover(s => s.bg(t.hover)).on_click((_e, cx) => this.choose(c.id, cx)).child(c.label);
-    };
-
     const row = r => {
       const key = `${r.source}:${r.id}`;
       const when = relative(r.date, now);
@@ -226,7 +220,38 @@ export class Panel {
     const status = this.busy ? `Loading ${this.progress.done}/${this.progress.total}`
       : last ? (relative(last, now) === "now" ? "just now" : `${relative(last, now)} ago`) : "";
 
-    return v_flex().size_full().bg(t.background).text_color(t.foreground)
+    const current = chips.find(c => c.id === this.category) ?? chips[0];
+    const counts = this.menuOpen ? this.counts(chips, sources) : null;
+    const toggleMenu = (open, cx) => { if (this.menuOpen !== open) { this.menuOpen = open; cx.notify(); } };
+
+    // The category drop-down: a full-width button; the list opens under it, over the news rows.
+    const picker = h_flex().id("news-category").h(30).mx(12).mb(8).px(10).gap(8).flex_none().items_center()
+      .rounded(R(6)).border_1().border_color(this.menuOpen ? t.accent : t.input).bg(t.background).cursor_pointer()
+      .hover(s => s.bg(t.hover)).accessibility_label("Category").tooltip("Category")
+      .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); toggleMenu(!this.menuOpen, cx); })
+      .child(div().flex_none().text_size(11.5).text_color(t.dim).child("Category"))
+      .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_medium().text_color(t.foreground).child(current?.label ?? ""))
+      .child(div().flex_none().text_size(11).text_color(t.dim).child(String(rows.length)))
+      .child(div().flex_none().text_size(9).text_color(t.dim).child(this.menuOpen ? "▴" : "▾"));
+
+    const MENU_TOP = 40 + 30 + 4, ITEM = 30;
+    const menu = () => div().absolute().top(MENU_TOP).left(12).right(12)
+      // Hard Retro shadow: 3 px dark step down and right, under a 2 px bordered list.
+      .child(div().absolute().top(3).left(3).right(-3).bottom(-3).bg("#5c6412"))
+      .child(v_flex().id("news-category-menu").relative().max_h(ITEM * 12 + 8).py(4).overflow_y_scrollbar()
+        .rounded(R(6)).border_2().border_color(t.border).bg(t.popover).on_mouse_down("left", stop)
+        .children(chips.map(c => {
+          const on = c.id === this.category;
+          return h_flex().id(`news-cat-${c.id}`).h(ITEM).flex_none().px(10).gap(8).items_center().cursor_pointer()
+            .bg(on ? t.selected : "#00000000").hover(s => s.bg(t.hover))
+            .on_mouse_down("left", stop)
+            .on_click((_e, cx) => { cx.stop_propagation(); this.menuOpen = false; this.choose(c.id, cx); })
+            .child(div().w(10).flex_none().text_size(11).text_color(t.accent).child(on ? "●" : ""))
+            .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(on ? t.foreground : t.muted).child(c.label))
+            .child(div().flex_none().text_size(11).text_color(t.dim).child(String(counts.get(c.id) ?? 0)));
+        })));
+
+    const root = v_flex().relative().size_full().bg(t.background).text_color(t.foreground)
       .child(h_flex().h(40).px(12).gap(8).items_center().flex_none()
         .child(div().text_size(13).font_semibold().child("News"))
         .child(div().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(status))
@@ -235,8 +260,27 @@ export class Panel {
         .child(div().flex_1())
         .child(iconButton("news-refresh", "refresh", this.busy ? "Loading…" : "Refresh", () => this.kick(true), this.busy || !sources.length))
         .child(iconButton("news-sources", "sliders", "Manage sources", () => this.openSources())))
-      .when(chips.length > 0, el => el.child(h_flex().px(12).pb(8).gap(6).flex_wrap().flex_none().children(chips.map(chip))))
+      .when(chips.length > 0, el => el.child(picker))
       .child(div().h(1).w_full().bg(t.border).flex_none())
       .child(list);
+    // While open, a clear backdrop over the panel takes the next press (picker included) and only closes the list,
+    // so a press on a news row doesn't also open it. A press outside the panel closes it through on_mouse_down_out.
+    const close = (_e, cx) => { cx.stop_propagation(); toggleMenu(false, cx); };
+    if (this.menuOpen && chips.length) root
+      .child(div().id("news-category-backdrop").absolute().inset_0().on_mouse_down("left", close).on_mouse_down("right", close))
+      .child(menu().on_mouse_down_out((_e, cx) => toggleMenu(false, cx)));
+    else this.menuOpen = false;
+    return root;
+  }
+
+  // Rows per category for the drop-down, worked out only while it is open and cached until the items change.
+  counts(chips, sources) {
+    const key = `${this.version}|${this.sig}`;
+    if (this.countMemo?.key !== key) {
+      const m = new Map();
+      for (const c of chips) m.set(c.id, c.id === this.category ? this.rows(sources).length : itemsFor(c.id, sources, this.cache).length);
+      this.countMemo = { key, m };
+    }
+    return this.countMemo.m;
   }
 }

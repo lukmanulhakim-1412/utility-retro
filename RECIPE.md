@@ -116,7 +116,7 @@ When the sidebar is narrower than 160 px it becomes a rail:
       file to the Trash. "+ New" opens an empty note in Edit; closing it empty leaves no file.
   - **News** (`utility-retro-news`, one mod with three views chosen by `props().view`): header "News" with the age of the
     last update ("7m ago", or "Loading n/N"), "· N failed" in red with the reasons as a tooltip, a refresh and a sliders button; then
-    wrapping 24 px chips (accent border and olive fill when chosen) for All and each category (National, World, Sports, Technology, Developer, Entertainment, Science, Health, Lifestyle, then your own) that has an active source;
+    a 30 px full-width category drop-down button ("Category", the chosen name, its row count, ▾; accent border while open) whose list opens over the rows (2 px border, 3 px #5c6412 hard shadow, ● and olive fill on the chosen one, a count per category, 12 rows before it scrolls; a press anywhere else only closes it) for All and each category (National, World, Sports, Technology, Developer, Entertainment, Science, Health, Lifestyle, then your own) that has an active source;
     then text rows: the title in 12.8 px clipped to two 18 px lines, a 16 px source badge and the age ("5m", "3h", "2d").
     Built-in feeds live in `sources.js` (CNN Indonesia nasional/olahraga/teknologi/hiburan/gaya-hidup, ANTARA terkini, CNBC
     Indonesia news, BBC world/sport/science/health, WIRED, The Verge, hnrss front page, dev.to); Health also takes CNN
@@ -303,10 +303,10 @@ When the sidebar is narrower than 160 px it becomes a rail:
 ` between lines.
 - Tools > Password Generator: length 24 with Special off and Exclude on gives 24 characters from a pool of 55,
   none of `il1Lo0O`; Copy puts exactly that on the clipboard.
-- News: the chips show only categories with an active source; Technology lists CNN ID, Verge and WIRED items newest
+- News: the drop-down shows only categories with an active source; Technology lists CNN ID, Verge and WIRED items newest
   first; a CNN ID article opens as Markdown without "ADVERTISEMENT" or "Pilihan Redaksi"; a BBC video falls back to
-  its summary. Manage sources > + Source with `https://9to5mac.com/feed/`, a name and a new category makes that chip
-  appear; turning a source off removes its items.
+  its summary. Manage sources > + Source with `https://9to5mac.com/feed/`, a name and a new category adds that category
+  to the drop-down; turning a source off removes its items.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.
 - Clock on Small hides the LCD block and shows "hh:mm AM  Wed 30 Dec" in the footer; Off shows only the gear.
