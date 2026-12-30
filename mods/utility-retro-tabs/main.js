@@ -324,7 +324,7 @@ export default class Tabs extends View {
       return p && !p.hidden ? b?.active ?? null : null;
     })();
     const PANEL_NAMES = { files: "Files", changes: "Changes", todo: "Todo", bookmark: "Bookmarks", note: "Notes", tools: "Tools", news: "News" };
-    const activeLabelWidth = shownPanel && PANEL_NAMES[shownPanel] ? 10 + Math.ceil(PANEL_NAMES[shownPanel].length * 7.6) : 0;
+    const activeLabelWidth = 0; // active panel shows icon only
     const panelLabels = false; // icons only (was: tabRoom >= 110 + panelWidths)
     const panelIcons = panelLabels || tabRoom >= 110 + iconWidths + activeLabelWidth;
     const tabWidth = tabRoom - (panelLabels ? panelWidths : panelIcons ? iconWidths + activeLabelWidth : 0);
@@ -423,7 +423,7 @@ export default class Tabs extends View {
         .text_size(12.5).when(on, el => el.bg(t.selected)).text_color(on ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
         .on_click((_e, cx) => this.choosePanel(space, on ? null : id, cx)).child(svg(icon).size(14))
-        .when(panelLabels || on, el => el.child(div().flex_none().whitespace_nowrap().font_medium().child(label)))
+        .when(panelLabels, el => el.child(div().flex_none().whitespace_nowrap().font_medium().child(label)))
         .when(on && retro(), el => el.border_2().border_color(t.accent));
       if (!(on && retro())) return btn;
       // Hard shadow, as on the panels: two 2px steps down and right.
