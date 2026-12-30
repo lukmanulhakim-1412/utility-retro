@@ -7,6 +7,7 @@ import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Editor, EditorState, ScrollHandle } from "gpui-base";
 import { props, closeOverlay, setShared, theme } from "herdr";
 import { parseDeadline, PRIORITIES } from "./model.js";
+import { field, stop as kstop, release, cycle, isTab, button as kbutton, bindTabOut, tabOut, onTabOut } from "./kbd.js";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -33,6 +34,7 @@ const LIST_TOP_P = LIST_TOP + 66;
 
 export default class TodoDetail extends View {
   init(_props, cx) {
+    bindTabOut(cx); // Tab in the multi-line editor moves on instead of indenting
     const todo = props()?.todo ?? { id: "", title: "", deadline: null, notes: "" };
     this.todo = todo;
     this.title = todo.title;
@@ -55,18 +57,62 @@ export default class TodoDetail extends View {
     this.listScroll = 0;
     this.query = "";
 
+    this.hi = 0; // highlighted row of the open list
+    this.s = {};
+    for (const k of ["clear", "d", "m", "y", "h", "mi", "ap", "p", "del", "close", "save"]) this.s[k] = kstop(cx);
+    this.f = {};
+
     this.titleInput = InputState.new({ value: this.title, placeholder: "Title" });
     this.titleInput.on("change", (_e, cx) => { this.title = this.titleInput.value(); this.error = ""; cx.notify(); });
-    this.titleInput.on("focus", (_e, cx) => { this.focus = "title"; cx.notify(); });
+    this.titleInput.on("focus", (_e, cx) => { this.focus = "title"; this.f.title.focused = true; cx.notify(); });
+    this.titleInput.on("blur", (_e, cx) => { if (this.focus === "title") this.focus = ""; this.f.title.focused = false; cx.notify(); });
     this.titleInput.on("submit", (_e, cx) => this.save(cx));
     // Notes use the editor (multi-line, scrolls on its own). Its text is read when saving.
     this.notesEditor = EditorState.new({ language: "text", readonly: false, line_numbers: false, value: this.notes });
     this.notesEditor.set_soft_wrap(true);
-    this.notesEditor.on("focus", (_e, cx) => { this.focus = "notes"; this.openField = null; cx.notify(); });
-    this.notesEditor.on("blur", (_e, cx) => { if (this.focus === "notes") this.focus = ""; cx.notify(); });
+    this.notesEditor.on("focus", (_e, cx) => { this.focus = "notes"; this.openField = null; this.f.notes.focused = true; cx.notify(); });
+    this.notesEditor.on("blur", (_e, cx) => { if (this.focus === "notes") this.focus = ""; this.f.notes.focused = false; cx.notify(); });
+
+    this.f.title = field(this.titleInput, { listen: false });
+    this.f.notes = field(this.notesEditor, { listen: false });
 
     this.titleInput.focus();
     cx.timer.after(600, () => this.titleInput.focus());
+  }
+
+  close() { release(Object.values(this.s ?? {})); }
+
+  // Everything Tab visits, in screen order.
+  order() {
+    const w = this.when, hasDate = w.d !== null && w.m !== null && w.y !== null, s = this.s;
+    return [this.f.title, hasDate && s.clear, s.d, s.m, s.y, s.h, s.mi, s.ap, s.p, this.f.notes, s.del, s.close, s.save];
+  }
+
+  // Keys while a list is open: Up/Down/Home/End/PageUp/PageDown move the highlight. Returns true when handled.
+  listKey(e, cx) {
+    const n = this.filtered(this.openField).length, k = e.key, m = e.modifiers ?? {};
+    if (m.platform || m.control || m.alt) return false;
+    let hi = this.hi;
+    if (k === "down") hi = Math.min(n - 1, hi + 1);
+    else if (k === "up") hi = Math.max(0, hi - 1);
+    else if (k === "home") hi = 0;
+    else if (k === "end") hi = n - 1;
+    else if (k === "pagedown") hi = Math.min(n - 1, hi + 8);
+    else if (k === "pageup") hi = Math.max(0, hi - 8);
+    else return false;
+    this.hi = Math.max(0, hi);
+    const total = n * ITEM_H, view = Math.min(total, LIST_MAX), top = this.hi * ITEM_H;
+    if (top < this.listScroll) this.listScroll = top;
+    else if (top + ITEM_H > this.listScroll + view) this.listScroll = top + ITEM_H - view;
+    cx.notify();
+    return true;
+  }
+
+  closeList(cx) {
+    const field = this.openField;
+    this.openField = null; this.query = "";
+    this.s[field]?.focus();
+    cx.notify();
   }
 
   reply(payload) {
@@ -121,12 +167,13 @@ export default class TodoDetail extends View {
     const k = e.key;
     if (k === "backspace") this.query = this.query.slice(0, -1);
     else if (k === "enter") {
-      const first = this.filtered(this.openField)[0];
+      const first = this.filtered(this.openField)[this.hi];
       if (first) this.choose(this.openField, first.value, cx);
       return true;
     } else if (k.length === 1 && /[0-9a-z]/i.test(k)) this.query += k;
     else return false;
     this.listScroll = 0;
+    this.hi = 0;
     cx.notify();
     return true;
   }
@@ -138,6 +185,7 @@ export default class TodoDetail extends View {
     cx.notify();
     if (!this.openField) return;
     const list = this.options(field), at = list.findIndex(o => o.value === this.current(field));
+    this.hi = Math.max(0, at);
     this.listScroll = at > 3 ? Math.min((at - 3) * ITEM_H, Math.max(0, list.length * ITEM_H + 8 - LIST_MAX)) : 0;
   }
 
@@ -150,7 +198,7 @@ export default class TodoDetail extends View {
   }
 
   choose(field, value, cx) {
-    if (field === "p") { this.priority = value; this.openField = null; cx.notify(); return; }
+    if (field === "p") { this.priority = value; this.openField = null; this.query = ""; this.s.p.focus(); cx.notify(); return; }
     let w = this.when;
     const today = new Date();
     if (["d", "m", "y"].includes(field)) {
@@ -177,6 +225,7 @@ export default class TodoDetail extends View {
     this.error = "";
     this.openField = null;
     this.query = "";
+    this.s[field]?.focus();
     cx.notify();
   }
 
@@ -193,6 +242,7 @@ export default class TodoDetail extends View {
       })
       .child(v_flex().w_full().mt(-this.listScroll)
         .children(options.map((o, i) => h_flex().id(`opt-${field}-${i}`).h(ITEM_H).px(8).flex_none().items_center().rounded(R(6)).cursor_pointer()
+          .border_1().border_color(i === this.hi ? t.accent : "#00000000")
           .bg(o.value === this.current(field) ? t.selected : "#00000000").hover(s => s.bg(t.hover))
           .text_color(o.value === null ? t.dim : t.foreground)
           .on_mouse_down("left", stop)
@@ -206,31 +256,43 @@ export default class TodoDetail extends View {
   renderBody() {
     const t = theme(), w = this.when;
     const stop = (_e, cx) => cx.stop_propagation();
-    const button = (id, text, kind, action) => h_flex().id(id).h(32).px(14).items_center().rounded(R(8)).border_1()
+    const button = (id, text, kind, action, st) => kbutton(h_flex().id(id).h(32).px(14).items_center().rounded(R(8)).border_1()
       .border_color(kind === "primary" ? t.solid : t.input).bg(kind === "primary" ? t.solid : t.raised)
       .text_color(kind === "primary" ? t.solid_foreground : kind === "danger" ? "#ef4444" : t.foreground)
       .text_size(12.5).font_medium().cursor_pointer().hover(s => s.opacity(0.88))
       .on_mouse_down("left", stop)
-      .on_click((_e, cx) => { cx.stop_propagation(); action(cx); }).child(text);
+      .on_click((_e, cx) => { cx.stop_propagation(); action(cx); }), st, t, action).child(text);
     const label = text => div().pt(12).pb(4).text_size(11.5).text_color(t.muted).child(text);
-    const dropdown = (field, text, placeholder) => h_flex().id(`dd-${field}`).w(WIDTH[field]).h(36).px(8).flex_none().items_center().gap(2)
+    const dropdown = (field, text, placeholder) => kbutton(h_flex().id(`dd-${field}`).w(WIDTH[field]).h(36).px(8).flex_none().items_center().gap(2)
       .rounded(R(9)).border_1().border_color(this.openField === field ? t.accent : t.input).bg(t.background).cursor_pointer().hover(s => s.bg(t.hover))
       .text_size(12.8).text_color(text === null ? t.dim : t.foreground)
       .on_mouse_down("left", stop)
       .on_click((_e, cx) => { cx.stop_propagation(); this.toggle(field, cx); })
       .child(div().flex_1().min_w(0).truncate().child(this.openField === field && this.query ? this.query : (text ?? placeholder)))
-      .child(div().text_size(9).text_color(t.dim).child("▾"));
+      .child(div().text_size(9).text_color(t.dim).child("▾")), this.s[field], t, cx => this.toggle(field, cx));
 
+    const clearDate = cx => {
+      this.when = { d: null, m: null, y: null, h: null, mi: null }; this.openField = null;
+      this.s.d.focus(); cx.notify();
+    };
     const hasDate = w.d !== null && w.m !== null && w.y !== null;
     const weekday = hasDate ? DAYS[new Date(w.y, w.m - 1, w.d).getDay()] : "";
 
-    const root = v_flex().id("todo-detail").relative().track_focus(this.handle).w_full().min_h(0).p(PAD).bg(t.popover).text_color(t.foreground)
+    const root = onTabOut(v_flex().id("todo-detail").relative().track_focus(this.handle).w_full().min_h(0).p(PAD).bg(t.popover).text_color(t.foreground)
       .on_key_down((e, cx) => {
+        if (e.key === "enter" && e.modifiers?.platform) { cx.stop_propagation(); this.save(cx); return; }
+        if (isTab(e)) {
+          cx.stop_propagation();
+          if (this.openField) { this.openField = null; this.query = ""; }
+          cycle(this.order(), e.modifiers.shift); cx.notify();
+          return;
+        }
+        if (this.openField && this.listKey(e, cx)) { cx.stop_propagation(); return; }
         if (this.typeAhead(e, cx)) { cx.stop_propagation(); return; }
         if (e.key !== "escape") return;
-        if (this.openField) { this.openField = null; cx.notify(); } else closeOverlay(props().overlay);
+        if (this.openField) this.closeList(cx); else closeOverlay(props().overlay);
         cx.stop_propagation();
-      })
+      }), (back, cx) => { if (this.openField) { this.openField = null; this.query = ""; } cycle(this.order(), back); cx.notify(); })
       // A press outside a dropdown list closes it (the list and the buttons stop their own presses).
       .on_mouse_down("left", (_e, cx) => { if (this.openField) { this.openField = null; cx.notify(); } })
       .child(h_flex().items_center()
@@ -245,9 +307,9 @@ export default class TodoDetail extends View {
         .border_color(this.focus === "title" ? t.accent : t.input).bg(t.background).text_size(12.8).text_color(t.foreground))
       .child(h_flex().items_end().child(div().flex_1().child(label("Due")))
         .when(hasDate, el => el.child(div().pb(4).pr(10).text_size(11.5).text_color(t.muted).child(weekday)))
-        .when(hasDate, el => el.child(div().id("dd-clear").pb(4).text_size(11.5).text_color(t.dim).cursor_pointer().hover(s => s.text_color(t.foreground))
+        .when(hasDate, el => el.child(kbutton(div().id("dd-clear").mb(4).px(3).border_1().border_color("#00000000").text_size(11.5).text_color(t.dim).cursor_pointer().hover(s => s.text_color(t.foreground))
           .on_mouse_down("left", stop)
-          .on_click((_e, cx) => { cx.stop_propagation(); this.when = { d: null, m: null, y: null, h: null, mi: null }; this.openField = null; cx.notify(); }).child("Clear due date"))))
+          .on_click((_e, cx) => { cx.stop_propagation(); clearDate(cx); }), this.s.clear, t, clearDate).child("Clear due date"))))
       .child(h_flex().gap(GAP).items_center()
         .child(dropdown("d", w.d === null ? null : String(w.d), "Day"))
         .child(dropdown("m", w.m === null ? null : MONTHS[w.m - 1], "Month"))
@@ -258,25 +320,25 @@ export default class TodoDetail extends View {
         .child(dropdown("mi", w.mi === null ? (w.h === null ? null : "00") : pad(w.mi), "Min"))
         .child(dropdown("ap", w.h === null ? null : w.h >= 12 ? "PM" : "AM", "AM/PM")))
       .child(label("Priority"))
-      .child(h_flex().id("dd-p").w(WIDTH.p).h(36).px(10).items_center().gap(8)
+      .child(kbutton(h_flex().id("dd-p").w(WIDTH.p).h(36).px(10).items_center().gap(8)
         .rounded(R(9)).border_1().border_color(this.openField === "p" ? t.accent : t.input).bg(t.background).cursor_pointer().hover(s => s.bg(t.hover))
         .text_size(12.8).text_color(this.priority ? t.foreground : t.dim)
         .on_mouse_down("left", stop)
         .on_click((_e, cx) => { cx.stop_propagation(); this.toggle("p", cx); })
         .when(Boolean(this.priority), el => el.child(div().size(8).flex_none().rounded(R(4)).bg(PRIORITIES[this.priority].color)))
         .child(div().flex_1().min_w(0).truncate().child(this.openField === "p" && this.query ? this.query : this.priority ? PRIORITIES[this.priority].label : "None"))
-        .child(div().text_size(9).text_color(t.dim).child("▾")))
+        .child(div().text_size(9).text_color(t.dim).child("▾")), this.s.p, t, cx => this.toggle("p", cx)))
       .child(label("Notes"))
       // The frame carries the padding; the editor (which keeps a gutter on its left) is pulled back to line up with the title.
-      .child(div().id("td-notes").h(170).py(10).rounded(R(9)).border_1().overflow_hidden()
+      .child(tabOut(div().id("td-notes")).h(170).py(10).rounded(R(9)).border_1().overflow_hidden()
         .border_color(this.focus === "notes" ? t.accent : t.input).bg(t.background)
         .child(Editor.new(this.notesEditor).h_full().w(NOTES_INNER + NOTES_PULL - NOTES_RIGHT).ml(-NOTES_PULL).text_size(12.8).text_color(t.foreground)))
       .when(Boolean(this.error), el => el.child(div().pt(8).text_size(11.5).text_color("#ef4444").child(this.error)))
       .child(h_flex().pt(16).gap(8)
-        .child(button("td-delete", "Delete", "danger", () => this.reply({ action: "delete", id: this.todo.id })))
+        .child(button("td-delete", "Delete", "danger", () => this.reply({ action: "delete", id: this.todo.id }), this.s.del))
         .child(div().flex_1())
-        .child(button("td-close", "Close", "plain", () => closeOverlay(props().overlay)))
-        .child(button("td-save", "Save", "primary", cx => this.save(cx))));
+        .child(button("td-close", "Close", "plain", () => closeOverlay(props().overlay), this.s.close))
+        .child(button("td-save", "Save", "primary", cx => this.save(cx), this.s.save)));
 
     // The open list sits last so it paints over the notes, right under its button.
     if (this.openField) {

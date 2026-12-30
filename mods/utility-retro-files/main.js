@@ -3,7 +3,7 @@ import { R, overlay } from "./style.js";
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props,
-  notify, openOverlay, shared, setShared, run, home, appHome, layout } from "herdr";
+  notify, openOverlay, shared, setShared, run, home, appHome, layout, nextCommand, checking } from "herdr";
 import * as ops from "./ops.js";
 import ICONS from "./icon-map.js";
 
@@ -122,6 +122,13 @@ export default class Files extends View {
     this.refresh(cx);
     cx.timer.every(500, cx => this.refreshIfDue(cx));
     cx.timer.every(150, cx => { this.takeReply(); this.answerEditor(cx); });
+    if (checking()) return;
+    // "focus" comes from pane.go (Cmd-Option-Right) and from a click on the Files button in the tab bar.
+    cx.spawn(async cx => {
+      try {
+        for (;;) { if (await nextCommand() === "focus") { this.handle.focus(); cx.notify(); } }
+      } catch { /* closed */ }
+    });
   }
 
   /** Whether this panel is on screen: its block, every stack on the way shows it, and nothing above is hidden.

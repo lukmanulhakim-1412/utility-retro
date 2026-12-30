@@ -2,6 +2,9 @@
 // removed (click twice). "+ Source" opens the add form: URL, name and a category (an existing one or a new one).
 // Saving fetches the URL once and only stores it when it parses as RSS/Atom with at least one item.
 // The config lives in shared(CONFIG_KEY), so the panel follows every change at once.
+// Keyboard, list: Tab moves "+ Source" -> Esc -> sources; Up/Down/Home/End move, Space/Enter turns the source
+// on or off, Delete on your own feed arms it and Delete/Enter again removes it. Add form: Tab moves URL -> Name
+// -> Category (Left/Right pick) -> New category -> Cancel -> Save; Enter moves on / saves.
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { props, closeOverlay, theme, shared, setShared, checking } from "herdr";
@@ -11,6 +14,7 @@ import { CONFIG_KEY, normalize, allSources, categoryOptions, validateSource, add
 import { parseFeed } from "./feed.js";
 import { getText } from "./net.js";
 import { hostOf } from "./text.js";
+import { stop as focusStop, release, cycle, isTab, isPress, listMove, button, ring } from "./kbd.js";
 
 const NEW = "__new__";
 
@@ -25,6 +29,8 @@ export class Manage {
     this.attempt = 0;
     this.handle = cx.focus_handle();
     this.handle.focus();
+    this.stops = { add: focusStop(cx), esc: focusStop(cx), chips: focusStop(cx), cancel: focusStop(cx), save: focusStop(cx) };
+    this.cursor = "";         // "<category>-<source>" row the keyboard is on
     const input = (placeholder, key) => {
       const s = InputState.new({ value: "", placeholder });
       s.on("focus", (_e, cx) => { this.focusOn = key; cx.notify(); });
@@ -47,13 +53,13 @@ export class Manage {
 
   // Tab / Shift-Tab between the fields.
   cycle(back) {
-    const order = [["url", this.url], ["name", this.name], ...(this.pick === NEW ? [["category", this.newCategory]] : [])];
-    const at = order.findIndex(([k]) => k === this.focusOn);
-    const to = at < 0 ? 0 : (at + (back ? -1 : 1) + order.length) % order.length;
-    order[to][1].focus();
+    const fieldStop = (key, state) => ({ focus: () => state.focus(), is: () => this.focusOn === key });
+    const s = this.stops;
+    cycle([fieldStop("url", this.url), fieldStop("name", this.name), s.chips,
+      this.pick === NEW ? fieldStop("category", this.newCategory) : null, s.cancel, this.checkingUrl ? null : s.save], back);
   }
 
-  close() { this.closed = true; }
+  close() { this.closed = true; release(Object.values(this.stops)); }
 
   config() { return normalize(shared(CONFIG_KEY)); }
   write(config) { if (!checking()) setShared(CONFIG_KEY, config); }
@@ -110,13 +116,70 @@ export class Manage {
     });
   }
 
+  // The rows in screen order, as [group, source].
+  rows() {
+    const config = this.config();
+    const sources = allSources(config);
+    return categoryOptions(config).flatMap(c => sources.filter(s => s.categories.includes(c.id)).map(s => [c, s]));
+  }
+
+  listKey(e, cx) {
+    const rows = this.rows();
+    const key = ([g, s]) => `${g.id}-${s.id}`;
+    const at = rows.findIndex(r => key(r) === this.cursor);
+    const to = listMove(e, at, rows.length);
+    if (to !== null) { cx.stop_propagation(); this.armed = ""; this.cursor = key(rows[to]); cx.notify(); return true; }
+    if (at < 0) return false;
+    const [, src] = rows[at];
+    const m = e.modifiers ?? {};
+    const plain = !m.platform && !m.control && !m.alt && !m.shift;
+    if (e.key === "escape" && this.armed) { cx.stop_propagation(); this.armed = ""; cx.notify(); return true; }
+    if (src.custom && plain && (e.key === "delete" || e.key === "backspace" || (e.key === "enter" && this.armed === src.id))) {
+      cx.stop_propagation();
+      if (this.armed === src.id) { this.armed = ""; this.write(removeSource(this.config(), src.id)); }
+      else {
+        this.armed = src.id;
+        cx.timer.after(3000, acx => { if (this.armed === src.id && !this.closed) { this.armed = ""; acx.notify(); } });
+      }
+      cx.notify();
+      return true;
+    }
+    if (isPress(e)) {
+      cx.stop_propagation();
+      const on = !normalize(shared(CONFIG_KEY)).disabled.includes(src.id);
+      this.armed = "";
+      this.write(toggleSource(this.config(), src.id, !on));
+      cx.notify();
+      return true;
+    }
+    return false;
+  }
+
+  chipKey(e, cx) {
+    const m = e.modifiers ?? {};
+    if ((e.key !== "left" && e.key !== "right") || m.platform || m.control || m.alt || m.shift) return;
+    cx.stop_propagation();
+    const keys = [...categoryOptions(this.config()).map(c => c.label), NEW];
+    const i = keys.indexOf(this.pick);
+    this.pick = keys[i < 0 ? 0 : (i + (e.key === "right" ? 1 : -1) + keys.length) % keys.length];
+    this.error = "";
+    cx.notify();
+  }
+
   render() { return framed(theme(), this.body()); }
 
   body() {
     const t = theme();
     return v_flex().id("news-sources").relative().size_full().track_focus(this.handle).p(18).gap(12).bg(t.popover).text_color(t.foreground)
       .on_key_down((e, cx) => {
-        if (this.mode === "add" && e.key === "tab") { cx.stop_propagation(); this.cycle(e.modifiers?.shift); return; }
+        if (this.mode === "add" && e.key === "tab") { cx.stop_propagation(); this.cycle(e.modifiers?.shift); cx.notify(); return; }
+        if (this.mode === "list" && isTab(e)) {
+          cx.stop_propagation();
+          cycle([this.stops.add, this.stops.esc, { focus: () => this.handle.focus(), is: () => this.handle.is_focused() }], e.modifiers.shift, cx);
+          return;
+        }
+        if (this.mode === "add" && this.stops.chips.is()) { this.chipKey(e, cx); if (e.key !== "escape") return; }
+        if (this.mode === "list" && this.handle.is_focused() && this.listKey(e, cx)) return;
         if (e.key !== "escape") return;
         cx.stop_propagation();
         if (this.mode === "add") this.back(cx); else this.dismiss();
@@ -135,15 +198,15 @@ export class Manage {
         .child(div().text_size(15).font_semibold().child(add ? "Add source" : "Manage sources"))
         .child(div().text_size(11.5).text_color(t.dim).truncate().child(add ? "An RSS or Atom feed at an https:// address" : "Turn sources on or off, or add your own feeds")))
       .child(div().flex_1())
-      .when(!add, el => el.child(div().id("news-add-source").h(24).px(10).flex_none().flex().items_center().rounded(R(12)).cursor_pointer()
-        .bg(t.solid).text_color(t.solid_foreground).text_size(11.5).font_semibold().hover(s => s.opacity(0.85))
+      .when(!add, el => el.child(button(div().id("news-add-source").h(24).px(10).flex_none().flex().items_center().rounded(R(12)).cursor_pointer()
+        .border_2().border_color(t.solid).bg(t.solid).text_color(t.solid_foreground).text_size(11.5).font_semibold().hover(s => s.opacity(0.85))
         .accessibility_label("Add source").on_mouse_down("left", stop)
-        .on_click((_e, cx) => { cx.stop_propagation(); this.startAdd(cx); }).child("+ Source")))
-      .child(h_flex().id("news-sources-esc").h(22).px(8).items_center().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
+        .on_click((_e, cx) => { cx.stop_propagation(); this.startAdd(cx); }).child("+ Source"), this.stops.add, t, cx => this.startAdd(cx))))
+      .child(button(h_flex().id("news-sources-esc").h(22).px(8).items_center().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
         .text_size(11).text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
         .accessibility_label(add ? "Back" : "Close").tooltip(add ? "Back (Esc)" : "Close (Esc)")
         .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); if (add) this.back(cx); else this.dismiss(); })
-        .child("Esc"));
+        .child("Esc"), this.stops.esc, t, cx => { if (add) this.back(cx); else this.dismiss(); }));
   }
 
   list(t) {
@@ -165,10 +228,12 @@ export class Manage {
       const flip = cx => { this.armed = ""; this.write(toggleSource(this.config(), s.id, !on)); cx.notify(); };
       const shared2 = s.categories.length > 1 ? ` · also in ${s.categories.filter(c => c !== g.id).map(c => categoryOptions(config).find(o => o.id === c)?.label ?? c).join(", ")}` : "";
       const armed = this.armed === s.id;
+      const here = this.cursor === `${g.id}-${s.id}`;
       return h_flex().id(`news-src-${g.id}-${s.id}`).h(44).flex_none().px(12).gap(10).items_center()
         .when(!last, el => el.border_b(1).border_color(t.border))
+        .when(here, el => el.bg(this.handle.is_focused() ? t.selected : t.hover))
         .cursor_pointer().hover(st => st.bg(t.hover)).on_mouse_down("left", stop)
-        .on_click((_e, cx) => { cx.stop_propagation(); flip(cx); })
+        .on_click((_e, cx) => { cx.stop_propagation(); this.cursor = `${g.id}-${s.id}`; this.handle.focus(); flip(cx); })
         .child(v_flex().flex_1().min_w(0)
           .child(div().text_size(12.5).truncate().text_color(on ? t.foreground : t.dim).child(s.name))
           .child(div().text_size(11).truncate().text_color(t.dim).child(`${hostOf(s.url)}${s.custom ? " · yours" : ""}${shared2}`)))
@@ -206,10 +271,13 @@ export class Manage {
     const input = (state, key) => Input.new(state).h(32).px(8).rounded(R(6)).border_1()
       .border_color(this.focusOn === key ? t.accent : t.input).bg(t.background).text_size(12.5).text_color(t.foreground);
 
+    const options = [...categoryOptions(config).map(c => c.label), NEW];
+    const holder = options.includes(this.pick) ? this.pick : options[0];
     const chip = (key, label) => {
       const on = this.pick === key;
       return div().id(`news-pick-${key === NEW ? "new" : categoryId(key)}`).h(24).px(10).flex_none().flex().items_center().rounded(R(12)).cursor_pointer()
         .border_1().border_color(on ? t.accent : t.border).bg(on ? t.selected : "#00000000")
+        .when(key === holder, el => ring(el.track_focus(this.stops.chips.handle), t, 2))
         .text_size(11.5).text_color(on ? t.foreground : t.muted).font_medium()
         .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
         .on_click((_e, cx) => {
@@ -223,14 +291,15 @@ export class Manage {
     };
 
     const busy = this.checkingUrl;
-    const primary = h_flex().id("news-save-source").h(30).px(14).items_center().flex_none().rounded(R(6)).border_1().border_color(t.accent).bg(t.accent)
+    const primary = button(h_flex().id("news-save-source").h(30).px(14).items_center().flex_none().rounded(R(6)).border_2().border_color(t.accent).bg(t.accent)
       .text_size(12).font_medium().text_color(t.accent_foreground ?? t.background).opacity(busy ? 0.6 : 1)
       .on_mouse_down("left", stop)
       .when(!busy, el => el.cursor_pointer().hover(s => s.opacity(0.9)).on_click((_e, cx) => { cx.stop_propagation(); this.save(cx); }))
-      .child(busy ? "Checking…" : "Save");
-    const cancel = h_flex().id("news-cancel-source").h(30).px(12).items_center().flex_none().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
+      .child(busy ? "Checking…" : "Save"), this.stops.save, t, cx => this.save(cx))
+      .focus(s => s.border_color(t.foreground));
+    const cancel = button(h_flex().id("news-cancel-source").h(30).px(12).items_center().flex_none().rounded(R(6)).border_2().border_color(t.input).bg(t.raised)
       .text_size(12).text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
-      .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); this.back(cx); }).child("Cancel");
+      .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); this.back(cx); }).child("Cancel"), this.stops.cancel, t, cx => this.back(cx));
 
     return v_flex().id("news-add-form").flex_1().min_h(0).gap(14).overflow_y_scrollbar()
       .child(field("URL feed", input(this.url, "url")))

@@ -10,6 +10,7 @@ import { fullDate } from "./model.js";
 import { extractArticle, fragmentToMarkdown } from "./extract.js";
 import { getText, PAGE_ACCEPT } from "./net.js";
 import { isWebUrl, hostOf } from "./text.js";
+import { stop as focusStop, release, cycle, isTab, button } from "./kbd.js";
 
 const PAGE_BYTES = 4_000_000;
 
@@ -30,11 +31,13 @@ export class Reader {
     this.copied = false;
     this.handle = cx.focus_handle();
     this.handle.focus();
+    // Tab stops: Esc, Open in browser, Copy link, Comments (the ones shown).
+    this.stops = { esc: focusStop(cx), open: focusStop(cx), copy: focusStop(cx), comments: focusStop(cx) };
     if (checking() || !this.item.link) return;
     cx.spawn(cx => this.load(cx));
   }
 
-  close() { this.closed = true; }
+  close() { this.closed = true; release(Object.values(this.stops)); }
 
   async load(cx) {
     try {
@@ -73,13 +76,15 @@ export class Reader {
     const stop = (_e, cx) => cx.stop_propagation();
     const open = (url, cx) => { if (isWebUrl(url)) cx.open_url(url); };
 
-    const button = (id, label, icon, action, tip, primary = false) => h_flex().id(id).h(30).px(10).gap(6).items_center().flex_none()
-      .rounded(R(6)).border_1().border_color(primary ? t.accent : t.input).bg(primary ? t.accent : t.raised)
+    const btn = (id, label, icon, action, tip, primary = false, focus) => button(h_flex().id(id).h(30).px(10).gap(6).items_center().flex_none()
+      .rounded(R(6)).border_2().border_color(primary ? t.accent : t.input).bg(primary ? t.accent : t.raised)
       .text_size(12).font_medium().text_color(primary ? t.accent_foreground ?? t.background : t.muted).tooltip(tip)
       .cursor_pointer().hover(s => primary ? s.opacity(0.9) : s.bg(t.hover).text_color(t.foreground))
       .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); action(cx); })
       .child(svg(`${ICON}/${icon}.svg`).size(13).text_color(primary ? t.accent_foreground ?? t.background : t.muted))
-      .child(label);
+      .child(label), focus, t, action)
+      // The accent ring would not show on the accent button: it gets the foreground color instead.
+      .when(primary, el => el.focus(s => s.border_color(t.foreground)));
 
     const meta = [it.author, it.source, fullDate(it.date), this.words ? `${Math.max(1, Math.round(this.words / 200))} min read` : ""].filter(Boolean).join(" · ");
 
@@ -97,6 +102,12 @@ export class Reader {
 
     return v_flex().id("news-reader").relative().size_full().track_focus(this.handle).p(18).gap(12).bg(t.popover).text_color(t.foreground)
       .on_key_down((e, cx) => {
+        if (isTab(e)) {
+          cx.stop_propagation();
+          const s = this.stops;
+          cycle([s.esc, it.link ? s.open : null, it.link ? s.copy : null, it.comments ? s.comments : null], e.modifiers.shift, cx);
+          return;
+        }
         if (e.key === "escape") { cx.stop_propagation(); this.dismiss(); }
         else if (e.keystroke === "cmd-enter" || e.keystroke === "cmd-o") { cx.stop_propagation(); open(it.link, cx); }
       })
@@ -105,17 +116,17 @@ export class Reader {
         .child(div().h(20).px(8).flex_none().flex().items_center().rounded(R(10)).bg(t.selected).text_color(t.foreground).text_size(11).font_medium().child(it.label || hostOf(it.link) || "News"))
         .when(hostOf(it.link) !== (it.label || "").toLowerCase(), el => el.child(div().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(hostOf(it.link))))
         .child(div().flex_1())
-        .child(h_flex().id("news-reader-esc").h(22).px(8).items_center().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
+        .child(button(h_flex().id("news-reader-esc").h(22).px(8).items_center().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
           .text_size(11).text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
           .accessibility_label("Close").tooltip("Close (Esc)")
-          .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); this.dismiss(); }).child("Esc")))
+          .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); this.dismiss(); }).child("Esc"), this.stops.esc, t, () => this.dismiss())))
       .child(div().flex_none().text_size(19).font_semibold().line_height("26px").child(it.title || "(untitled)"))
       .when(Boolean(meta), el => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(meta)))
       .child(h_flex().flex_none().gap(8).items_center()
         .when(Boolean(it.link), el => el
-          .child(button("news-open", "Open in browser", "external", cx => open(it.link, cx), "Open the article in the browser (Cmd+Enter)", true))
-          .child(button("news-copy", this.copied ? "Copied" : "Copy link", this.copied ? "check" : "copy", cx => this.copy(cx), "Copy the article link")))
-        .when(Boolean(it.comments), el => el.child(button("news-comments", "Comments", "comments", cx => open(it.comments, cx), "Open the discussion in the browser"))))
+          .child(btn("news-open", "Open in browser", "external", cx => open(it.link, cx), "Open the article in the browser (Cmd+Enter)", true, this.stops.open))
+          .child(btn("news-copy", this.copied ? "Copied" : "Copy link", this.copied ? "check" : "copy", cx => this.copy(cx), "Copy the article link", false, this.stops.copy)))
+        .when(Boolean(it.comments), el => el.child(btn("news-comments", "Comments", "comments", cx => open(it.comments, cx), "Open the discussion in the browser", false, this.stops.comments))))
       .child(content);
   }
 }

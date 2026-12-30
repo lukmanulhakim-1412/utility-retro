@@ -150,6 +150,10 @@ export default class Tabs extends View {
     if (value) {
       run("layout.select", { stack: "panel-body", child: value });
       run("layout.show", { id: "panel" });
+      // Give the chosen panel the keyboard too, so its list works without a click on it first. Panels take
+      // "focus" from nextCommand(), the same command pane.go sends them (each panel stays loaded while hidden).
+      const mod = findNode(layout(), value)?.content?.mod;
+      if (mod) cx.timer.after(60, () => run(`${mod}.focus`));
     } else {
       run("layout.hide", { id: "panel" });
     }

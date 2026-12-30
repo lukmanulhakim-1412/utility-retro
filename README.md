@@ -189,9 +189,16 @@ and the text of `~/.config/herdr-app/layouts/layout.error` if there is one.
 | `cmd-backspace` | Files | delete (asks first) |
 | `cmd-alt-c`, `cmd-alt-shift-c` | Files | copy path, copy relative path |
 | `cmd-a`, `enter`, arrows, `shift`+arrows, `esc` | Files | select all, open, move, extend the selection, clear |
+| `cmd-alt-right`, `cmd-alt-left` | terminal, panel | move the keyboard into the right-hand panel and back (Herdr's `pane.go`); a click on a panel button in the tab bar does it too |
+| `tab`, `shift-tab` | panels and their windows | next / previous control (buttons, chips, drop-downs, fields; also out of multi-line text boxes) |
+| arrows, `home`, `end`, `enter` | Todo, Bookmarks, Notes, Tools, News lists | move the highlight, open |
+| `space` | Todo list; switches | check the todo; flip a switch |
+| `shift-enter`, `delete` | Bookmarks list | edit; delete (press again or `enter` to confirm, `esc` cancels) |
+| `enter`, arrows, `esc` | drop-downs (News category, Todo due date and priority, bookmark form, password length) | open, move, pick, close only the list |
+| `cmd-enter` | Todo details, bookmark form, note window, Password Generator | save (Password: a new password) |
 
 The editor and note keys live in `keys.json` (sections `mod:file-editor`, `mod:utility-retro-note-window` and their `> Input` twins). The
-Files keys are built into the panel.
+Files keys are built into the panel, and so are the panel and window keys (a shared `kbd.js` in each mod).
 
 ## What it runs on your Mac
 

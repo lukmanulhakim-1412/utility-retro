@@ -10,6 +10,7 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState } from "gpui-base";
 import { props, closeOverlay, theme, pickFiles, readTextFile, writeTextFile, exec, checking } from "herdr";
 import { CASES, SORTS, analyze, normalize, withEol } from "./model.js";
+import { field, stop as focusStop, release, cycle, isTab, isPress, ring, bindTabOut, tabOut, onTabOut } from "./kbd.js";
 
 const PAD = 18;
 const FONT = "JetBrains Mono", SIZE = 12.5;
@@ -19,6 +20,7 @@ const fmt = n => n.toLocaleString("en-US");
 
 export default class TextAnalyzer extends View {
   init(_props, cx) {
+    bindTabOut(cx); // Tab in the multi-line editor moves on instead of indenting
     this.handle = cx.focus_handle();
     const editor = readonly => EditorState.new({ language: "text", line_numbers: true, folding: false, soft_wrap: true,
       readonly, value: "", font_family: FONT, font_size: SIZE });
@@ -32,6 +34,17 @@ export default class TextAnalyzer extends View {
     this.notice = { text: "", error: false };
     this.copied = false;
     this.focused = false;
+    // Keyboard stops (Tab order is built in renderBody, in screen order).
+    this.ftext = field(this.text);
+    this.forig = field(this.originalView);
+    const keys = ["esc", "lf", "crlf", ...CASES.map(c => `case-${c.id}`), ...SORTS.map(c => `sort-${c.id}`),
+      "original", "paste", "open", "clear", "save", "copy"];
+    this.stops = Object.fromEntries(keys.map(k => [k, focusStop(cx)]));
+  }
+
+  close() {
+    release(Object.values(this.stops));
+    closeOverlay(props().overlay);
   }
 
   // A change we didn't make ourselves is the person typing: the current text becomes the new original.
@@ -135,7 +148,13 @@ export default class TextAnalyzer extends View {
     const stop = (_e, cx) => cx.stop_propagation();
     const press = action => el => el.on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); action(cx); });
 
-    const button = (id, label, action, { on = false, icon = null, tip = null, disabled = false } = {}) => h_flex().id(id).h(28).px(11).gap(6)
+    const st = this.stops;
+    // Keyboard: the button takes a Tab stop and shows the focus ring; Enter or Space click it (GPUI activates a
+    // focused element's on_click, so they are not handled here). `onKey(e, cx)` may handle other keys.
+    const kb = (el, key, action, onKey) => ring(el.track_focus(st[key].handle), t).on_key_down((e, cx) => {
+      if (onKey?.(e, cx)) cx.stop_propagation();
+    });
+    const plain = (id, label, action, { on = false, icon = null, tip = null, disabled = false } = {}) => h_flex().id(id).h(28).px(11).gap(6)
       .flex_none().items_center().rounded(R(6)).border_1().text_size(12.5)
       .border_color(on ? t.solid : t.input).bg(on ? t.solid : t.raised).text_color(on ? t.solid_foreground : t.foreground)
       .when(disabled, el => el.opacity(0.4))
@@ -143,6 +162,15 @@ export default class TextAnalyzer extends View {
       .when(Boolean(tip), el => el.tooltip(tip).accessibility_label(tip))
       .when(Boolean(icon), el => el.child(svg(`${ICON}/${icon}.svg`).size(14).text_color(on ? t.solid_foreground : t.muted)))
       .when(Boolean(label), el => el.child(label));
+    const button = (id, label, action, opts = {}) => kb(plain(id, label, action, opts), opts.key ?? id.replace(/^ta-/, ""), cx => { if (!opts.disabled) action(cx); }, opts.onKey);
+    // Left/Right pick the other line break and keep the keyboard on the pair.
+    const eolKeys = (e, cx) => {
+      if (e.key !== "left" && e.key !== "right") return false;
+      const to = e.key === "left" ? "lf" : "crlf";
+      this.setEol(to, cx);
+      st[to].focus();
+      return true;
+    };
     const iconButton = (id, icon, tip, action, opts = {}) => button(id, null, action, { icon, tip, ...opts }).w(30).px(0).justify_center();
     const section = (title, buttons) => v_flex().gap(7).flex_none()
       .child(div().text_size(12.5).font_semibold().child(title))
@@ -162,12 +190,28 @@ export default class TextAnalyzer extends View {
 
     const box = (id, state, title) => v_flex().flex_1().min_w(0).h_full().gap(6)
       .when(Boolean(title), el => el.child(div().h(18).text_size(11.5).text_color(t.dim).child(title)))
-      .child(div().id(id).flex_1().min_h(0).py(8).pr(4).rounded(R(9)).border_1().border_color(t.input)
+      .child(tabOut(div().id(id)).flex_1().min_h(0).py(8).pr(4).rounded(R(9)).border_1().border_color((state === this.text ? this.ftext : this.forig).is() ? t.accent : t.input)
         .bg(state === this.text ? t.background : t.raised).overflow_hidden()
         .child(Editor.new(state).size_full().text_color(t.foreground)));
 
-    return v_flex().id("ta").size_full().track_focus(this.handle).p(PAD).gap(14).bg(t.popover).text_color(t.foreground)
-      .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(props().overlay); cx.stop_propagation(); } })
+    const tabTo = back => {
+      const on = (k, yes = true) => yes ? st[k] : null;
+      cycle([st.esc, st.lf, st.crlf,
+        ...CASES.map(c => on(`case-${c.id}`, !empty)), ...SORTS.map(c => on(`sort-${c.id}`, !empty)),
+        on("original", hasOriginal), st.paste, st.open, st.clear, on("save", !empty), on("copy", !empty),
+        showing ? this.forig : null, this.ftext], back);
+    };
+    return onTabOut(v_flex().id("ta").size_full().track_focus(this.handle).p(PAD).gap(14).bg(t.popover).text_color(t.foreground)
+      .on_key_down((e, cx) => {
+        if (e.key === "escape") { this.close(); cx.stop_propagation(); return; }
+        if (isTab(e)) {
+          // Screen order: Esc, the line-break pair, case buttons, sort buttons, the toolbar over the text
+          // (disabled buttons are skipped), then the original text (when shown) and the text.
+          cx.stop_propagation();
+          tabTo(e.modifiers.shift);
+          cx.notify();
+        }
+      }), (back, cx) => { tabTo(back); cx.notify(); })
       .child(h_flex().items_center().gap(10).flex_none()
         .child(div().size(28).flex_none().flex().items_center().justify_center().rounded(R(7)).border_1().border_color(t.input).bg(t.raised)
           .child(svg(`${ICON}/case.svg`).size(15).text_color(t.accent)))
@@ -175,16 +219,16 @@ export default class TextAnalyzer extends View {
           .child(div().text_size(15).font_semibold().child("Text Analyzer & Utilities"))
           .child(div().text_size(11.5).text_color(t.dim).child("Convert line breaks and case, sort lines, count text")))
         .child(div().flex_1())
-        .child(h_flex().id("ta-esc").h(22).px(8).items_center().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
+        .child(kb(h_flex().id("ta-esc").h(22).px(8).items_center().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
           .text_size(11).text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
           .accessibility_label("Close").tooltip("Close (Esc)")
-          .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); closeOverlay(props().overlay); }).child("Esc")))
+          .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); this.close(); }).child("Esc"), "esc", () => this.close())))
       .child(section("Convert line break", [
-        button("ta-lf", "LF (\\n)", cx => this.setEol("lf", cx), { on: this.eol === "lf", tip: "Unix line breaks on Copy and Save" }),
-        button("ta-crlf", "CRLF (\\r\\n)", cx => this.setEol("crlf", cx), { on: this.eol === "crlf", tip: "Windows line breaks on Copy and Save" }),
+        button("ta-lf", "LF (\\n)", cx => this.setEol("lf", cx), { on: this.eol === "lf", tip: "Unix line breaks on Copy and Save", onKey: eolKeys }),
+        button("ta-crlf", "CRLF (\\r\\n)", cx => this.setEol("crlf", cx), { on: this.eol === "crlf", tip: "Windows line breaks on Copy and Save", onKey: eolKeys }),
       ]))
-      .child(section("Convert case", CASES.map(c => button(`ta-case-${c.id}`, c.label, cx => this.apply(c.run, cx), { disabled: empty }))))
-      .child(section("Sort lines", SORTS.map(c => button(`ta-sort-${c.id}`, c.label, cx => this.apply(t => c.run(t), cx), { disabled: empty }))))
+      .child(section("Convert case", CASES.map(c => button(`ta-case-${c.id}`, c.label, cx => this.apply(c.run, cx), { disabled: empty, key: `case-${c.id}` }))))
+      .child(section("Sort lines", SORTS.map(c => button(`ta-sort-${c.id}`, c.label, cx => this.apply(t => c.run(t), cx), { disabled: empty, key: `sort-${c.id}` }))))
       .child(v_flex().flex_1().min_h(0).gap(8)
         .child(h_flex().h(30).gap(7).items_center().flex_none()
           .child(div().text_size(12.5).font_semibold().child("Text"))

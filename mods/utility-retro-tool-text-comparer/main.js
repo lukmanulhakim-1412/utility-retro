@@ -9,6 +9,7 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, Scrollbar, v_virtual_list, VirtualListScrollHandle } from "gpui-base";
 import { props, closeOverlay, theme, pickFiles, readTextFile, checking } from "herdr";
 import { compare, wrapRows } from "./model.js";
+import { field, stop as focusStop, release, cycle, isTab, button as kbdButton, bindTabOut, tabOut, onTabOut } from "./kbd.js";
 
 const PAD = 18, GAP = 14;
 const FONT = "JetBrains Mono", SIZE = 12.5, CHAR = SIZE * (7.23 / 12), ROW = 20, NUMBER = 46;
@@ -19,6 +20,7 @@ const hard = text => text.replace(/ /g, "\u00a0");
 export default class TextComparer extends View {
   init(_props, cx) {
     this.handle = cx.focus_handle();
+    bindTabOut(cx);
     this.scroll = VirtualListScrollHandle.new();
     const editor = () => EditorState.new({ language: "text", line_numbers: true, folding: false, soft_wrap: false, value: "", font_family: FONT, font_size: SIZE });
     this.left = editor();
@@ -32,6 +34,16 @@ export default class TextComparer extends View {
     this.notice = "";
     this.focused = false;
     this.pending = 0;
+    // Keyboard stops (Tab order is built in renderBody, in screen order).
+    this.fleft = field(this.left);
+    this.fright = field(this.right);
+    this.stops = Object.fromEntries(["esc", "tc-a-paste", "tc-a-open", "tc-a-clear", "tc-b-paste", "tc-b-open", "tc-b-clear", "tc-expand"]
+      .map(k => [k, focusStop(cx)]));
+  }
+
+  close() {
+    release(Object.values(this.stops));
+    closeOverlay(props().overlay);
   }
 
   // Compare again a moment after the typing stops, so a long text does not slow every key.
@@ -93,11 +105,12 @@ export default class TextComparer extends View {
     if (!this.focused) { this.focused = true; this.left.focus(); }
     const stop = (_e, cx) => cx.stop_propagation();
 
-    const iconButton = (id, icon, tip, action) => div().id(id).size(28).flex_none().flex().items_center().justify_center()
+    const st = this.stops;
+    const iconButton = (id, icon, tip, action) => kbdButton(div().id(id).size(28).flex_none().flex().items_center().justify_center()
       .rounded(R(6)).border_1().border_color(t.input).bg(t.raised).cursor_pointer().text_color(t.muted)
       .hover(s => s.bg(t.hover).text_color(t.foreground)).tooltip(tip).accessibility_label(tip)
       .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); action(cx); })
-      .child(svg(`${ICON}/${icon}.svg`).size(14));
+      .child(svg(`${ICON}/${icon}.svg`).size(14)), st[id], t, action);
 
     const input = (id, title, state) => v_flex().flex_1().min_w(0).h_full().gap(6)
       .child(h_flex().h(28).gap(6).items_center()
@@ -105,7 +118,7 @@ export default class TextComparer extends View {
         .child(iconButton(`${id}-paste`, "paste", "Paste from the clipboard", cx => this.paste(state, cx)))
         .child(iconButton(`${id}-open`, "file", "Open a file", cx => this.open(state, cx)))
         .child(iconButton(`${id}-clear`, "x", "Clear", cx => this.clear(state, cx))))
-      .child(div().id(`${id}-box`).flex_1().min_h(0).py(8).pr(4).rounded(R(9)).border_1().border_color(t.input).bg(t.background).overflow_hidden()
+      .child(tabOut(div().id(`${id}-box`)).flex_1().min_h(0).py(8).pr(4).rounded(R(9)).border_1().border_color((state === this.left ? this.fleft : this.fright).is() ? t.accent : t.input).bg(t.background).overflow_hidden()
         .child(Editor.new(state).size_full().text_color(t.foreground)));
 
     const s = this.result.stats;
@@ -119,8 +132,20 @@ export default class TextComparer extends View {
       .when(s.removed > 0, e => e.child(chip(`−${s.removed} removed`, t.ansi1)))
       .when(s.added > 0, e => e.child(chip(`+${s.added} added`, t.ansi2)));
 
-    return v_flex().id("tc").size_full().track_focus(this.handle).p(PAD).gap(GAP).bg(t.popover).text_color(t.foreground)
-      .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(props().overlay); cx.stop_propagation(); } })
+    // Screen order: Esc, the three buttons of each text, both texts (hidden when only the difference shows),
+    // then the expand button.
+    const tabTo = (back, cx) => {
+      const top = !this.expanded;
+      cycle([st.esc,
+        ...(top ? [st["tc-a-paste"], st["tc-a-open"], st["tc-a-clear"], st["tc-b-paste"], st["tc-b-open"], st["tc-b-clear"], this.fleft, this.fright] : []),
+        st["tc-expand"]], back);
+      cx.notify();
+    };
+    return onTabOut(v_flex().id("tc").size_full().track_focus(this.handle).p(PAD).gap(GAP).bg(t.popover).text_color(t.foreground)
+      .on_key_down((e, cx) => {
+        if (e.key === "escape") { this.close(); cx.stop_propagation(); return; }
+        if (isTab(e)) { cx.stop_propagation(); tabTo(e.modifiers.shift, cx); }
+      }), (back, cx) => tabTo(back, cx))
       .child(h_flex().items_center().gap(10).flex_none()
         .child(div().size(28).flex_none().flex().items_center().justify_center().rounded(R(7)).border_1().border_color(t.input).bg(t.raised)
           .child(svg(`${ICON}/diff.svg`).size(15).text_color(t.accent)))
@@ -128,10 +153,10 @@ export default class TextComparer extends View {
           .child(div().text_size(15).font_semibold().child("Text Comparer"))
           .child(div().text_size(11.5).text_color(t.dim).child("Compare two texts line by line")))
         .child(div().flex_1())
-        .child(h_flex().id("tc-esc").h(22).px(8).items_center().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
+        .child(kbdButton(h_flex().id("tc-esc").h(22).px(8).items_center().rounded(R(6)).border_1().border_color(t.input).bg(t.raised)
           .text_size(11).text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
           .accessibility_label("Close").tooltip("Close (Esc)")
-          .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); closeOverlay(props().overlay); }).child("Esc")))
+          .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); this.close(); }).child("Esc"), st.esc, t, () => this.close())))
       .when(!this.expanded, e => e.child(h_flex().h(230).flex_none().items_stretch().gap(GAP)
         .child(input("tc-a", "Original text", this.left))
         .child(input("tc-b", "Modified text", this.right))))

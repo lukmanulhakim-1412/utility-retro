@@ -6,6 +6,7 @@ import { R, framed } from "./style.js";
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Editor, EditorState, TextView } from "gpui-base";
 import { props, closeOverlay, theme, exec, home, readTextFile, writeTextFile, nextCommand, checking } from "herdr";
+import { field as kfield, stop as kstop, release, cycle, isTab, button as kbutton, bindTabOut, tabOut, onTabOut } from "./kbd.js";
 import { cleanTitle, fileName, datePrefix, titleOf, uniqueName, baseName, dirName, dayOf, formatWhen, relative, format, parseStat, continued } from "./model.js";
 
 const AUTOSAVE_MS = 1000;
@@ -21,6 +22,7 @@ const TRASH = 'function run(argv){ObjC.import("Foundation");var fm=$.NSFileManag
 
 export default class NoteWindow extends View {
   init(_props, cx) {
+    bindTabOut(cx); // Tab in the multi-line editor moves on instead of indenting
     const p = props() ?? {};
     this.path = p.path ?? null;
     this.dir = p.dir ?? (this.path ? dirName(this.path) : `${home()}/herdr-utility-retro/notes`);
@@ -38,16 +40,27 @@ export default class NoteWindow extends View {
     this.queue = Promise.resolve();
     this.tick = 0;
 
+    // Keyboard stops (Tab order is built in order()).
+    this.s = {};
+    for (const k of ["preview", "edit", "save", "close", "reload", "overwrite", "delete", "copy"]) this.s[k] = kstop(cx);
+    this.tools = {};
+    for (const group of TOOLS) for (const [action] of group) this.tools[action] = kstop(cx);
+    this.f = {};
+
     this.titleInput = InputState.new({ value: this.path ? titleOf(baseName(this.path)) : "", placeholder: "Title" });
     this.titleInput.on("change", (_e, cx) => this.changed(cx));
-    this.titleInput.on("focus", (_e, cx) => { this.focusOn = "title"; cx.notify(); });
+    this.titleInput.on("focus", (_e, cx) => { this.focusOn = "title"; this.f.title.focused = true; cx.notify(); });
+    this.titleInput.on("blur", (_e, cx) => { if (this.focusOn === "title") this.focusOn = ""; this.f.title.focused = false; cx.notify(); });
     this.titleInput.on("submit", () => this.editor.focus());
     this.editor = EditorState.new({ language: "markdown", line_numbers: false, folding: false, value: "" });
     this.editor.set_soft_wrap(true);
     this.prev = this.cur = "";
     this.editor.on("change", (_e, cx) => { this.prev = this.cur; this.cur = this.editor.value(); this.changed(cx); });
     this.editor.on("submit", (e, cx) => this.entered(e, cx));
-    this.editor.on("focus", (_e, cx) => { this.focusOn = "body"; cx.notify(); });
+    this.editor.on("focus", (_e, cx) => { this.focusOn = "body"; this.f.editor.focused = true; cx.notify(); });
+    this.editor.on("blur", (_e, cx) => { if (this.focusOn === "body") this.focusOn = ""; this.f.editor.focused = false; cx.notify(); });
+    this.f.title = kfield(this.titleInput, { listen: false });
+    this.f.editor = kfield(this.editor, { listen: false });
 
     this.load(cx);
     if (!this.path) { this.titleInput.focus(); cx.timer.after(300, () => this.titleInput.focus()); }
@@ -175,14 +188,26 @@ export default class NoteWindow extends View {
     });
   }
 
+  // Everything Tab visits on screen, in order.
+  order() {
+    const s = this.s, edit = this.mode === "edit";
+    const list = [edit && this.f.title, s.preview, s.edit, s.save, s.close];
+    if (edit) { for (const group of TOOLS) for (const [action] of group) list.push(this.tools[action]); list.push(this.f.editor); }
+    if (this.conflict !== null) list.push(s.reload, s.overwrite);
+    if (this.path) list.push(s.delete);
+    list.push(s.copy);
+    return list;
+  }
+
   // Herdr closes the window (layout switch, quit): save what is left.
-  close(cx) { if (!this.deleted && !this.closing && this.dirty() && !this.conflict) return this.write(cx).catch(() => null); }
+  close(cx) { release([...Object.values(this.s ?? {}), ...Object.values(this.tools ?? {})]); if (!this.deleted && !this.closing && this.dirty() && !this.conflict) return this.write(cx).catch(() => null); }
 
   setMode(mode, cx) {
     if (mode === this.mode) return;
     if (mode === "preview") this.save(cx);
     this.mode = mode;
     this.armed = false;
+    this.f.title.focused = false; this.f.editor.focused = false;
     if (mode === "edit") cx.timer.after(30, () => this.editor.focus());
     else cx.timer.after(30, () => this.handle.focus());
     cx.notify();
@@ -252,13 +277,13 @@ export default class NoteWindow extends View {
   render() {
     const t = theme(), now = Date.now();
     const stop = (_e, cx) => cx.stop_propagation();
-    const button = (id, label, { tip, on = false, kind = "plain", action }) => h_flex().id(id).h(28).px(10).flex_none().items_center().justify_center()
+    const button = (id, label, { tip, on = false, kind = "plain", action, st }) => kbutton(h_flex().id(id).h(28).px(10).flex_none().items_center().justify_center()
       .rounded(R(7)).border_1().border_color(on ? t.accent : kind === "danger" ? t.blocked : kind === "primary" ? t.solid : t.input)
       .bg(on ? t.selected : kind === "primary" ? t.solid : kind === "danger" ? `${t.blocked}22` : t.raised)
       .text_color(kind === "primary" ? t.solid_foreground : kind === "danger" ? t.blocked : on ? t.foreground : t.muted)
       .text_size(12).font_medium().cursor_pointer().hover(s => s.bg(on ? t.selected : t.hover).text_color(kind === "primary" ? t.solid_foreground : t.foreground))
       .when(Boolean(tip), el => el.tooltip(tip))
-      .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); action(cx); }).child(label);
+      .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); action(cx); }), st, t, action).child(label);
     const edit = this.mode === "edit";
     const title = this.title().trim() || (this.path ? titleOf(baseName(this.path)) : "New note");
 
@@ -269,18 +294,20 @@ export default class NoteWindow extends View {
         : div().flex_1().min_w(0).text_size(16).font_semibold().truncate().child(title))
       .child(div().flex_none().text_size(11.5).text_color(this.status === "Saved" ? t.done : t.dim).child(this.status))
       .child(h_flex().flex_none().gap(0)
-        .child(button("nw-preview", "Preview", { tip: "Preview (Cmd+E)", on: !edit, action: cx => this.setMode("preview", cx) }))
-        .child(button("nw-edit", "Edit", { tip: "Edit (Cmd+E)", on: edit, action: cx => this.setMode("edit", cx) })))
-      .child(button("nw-save", "Save", { tip: "Save (Cmd+S)", kind: "primary", action: cx => this.save(cx) }))
-      .child(button("nw-close", "✕", { tip: "Close (Esc)", action: cx => this.finish(cx) }));
+        .child(button("nw-preview", "Preview", { tip: "Preview (Cmd+E)", on: !edit, st: this.s.preview, action: cx => this.setMode("preview", cx) }))
+        .child(button("nw-edit", "Edit", { tip: "Edit (Cmd+E)", on: edit, st: this.s.edit, action: cx => this.setMode("edit", cx) })))
+      .child(button("nw-save", "Save", { tip: "Save (Cmd+S)", kind: "primary", st: this.s.save, action: cx => this.save(cx) }))
+      .child(button("nw-close", "✕", { tip: "Close (Esc)", st: this.s.close, action: cx => this.finish(cx) }));
 
     // Groups of square icon buttons, each group one bordered strip, like a segmented control.
-    const toolButton = ([action, tip], last) => h_flex().id(`nw-tool-${action}`).size(30).flex_none().items_center().justify_center()
+    // The strip's divider stays on the outer cell; the inner button carries the focus ring.
+    const toolButton = ([action, tip], last) => h_flex().id(`nw-toolcell-${action}`).size(30).flex_none().items_center().justify_center()
       .when(!last, el => el.border_r_1().border_color(t.input))
-      .text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.accent))
-      .tooltip(tip).on_mouse_down("left", stop)
-      .on_click((_e, cx) => { cx.stop_propagation(); this.tool(action, cx); })
-      .child(svg(`mods/utility-retro-note-window/icons/${action}.svg`).size(15));
+      .child(kbutton(h_flex().id(`nw-tool-${action}`).size_full().items_center().justify_center().border_2().border_color("#00000000")
+        .text_color(t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.accent))
+        .tooltip(tip).on_mouse_down("left", stop)
+        .on_click((_e, cx) => { cx.stop_propagation(); this.tool(action, cx); }), this.tools[action], t, cx => this.tool(action, cx))
+        .child(svg(`mods/utility-retro-note-window/icons/${action}.svg`).size(15)));
     const toolbar = h_flex().h(46).px(18).gap(8).items_center().flex_none()
       .children(TOOLS.map((group, g) => h_flex().id(`nw-tools-${g}`).flex_none().rounded(R(6)).border_1().border_color(t.input).bg(t.raised).overflow_hidden()
         .children(group.map((tool, i) => toolButton(tool, i === group.length - 1)))))
@@ -288,7 +315,7 @@ export default class NoteWindow extends View {
       .child(div().flex_none().text_size(11).text_color(t.dim).child("Markdown"));
 
     const body = edit
-      ? div().id("nw-editor").flex_1().min_h(0).mx(18).py(10).rounded(R(8)).border_1().overflow_hidden()
+      ? tabOut(div().id("nw-editor")).flex_1().min_h(0).mx(18).py(10).rounded(R(8)).border_1().overflow_hidden()
           .border_color(this.focusOn === "body" ? t.accent : t.input).bg(t.background)
           .child(Editor.new(this.editor).size_full().text_size(13.5).text_color(t.foreground))
       // A dialog, not a window: a window's press-to-move (or stopping it) breaks drag-selecting in the TextView.
@@ -303,22 +330,26 @@ export default class NoteWindow extends View {
     const conflict = this.conflict === null ? null
       : h_flex().mx(18).mt(10).px(12).h(38).gap(8).items_center().flex_none().rounded(R(8)).border_1().border_color(t.working).bg(`${t.working}1f`)
           .child(div().flex_1().text_size(12.5).text_color(t.foreground).child("This note changed on disk while you were editing."))
-          .child(button("nw-reload", "Reload", { tip: "Use the version on disk", action: cx => this.reload(cx) }))
-          .child(button("nw-overwrite", "Overwrite", { tip: "Keep your version", kind: "danger", action: cx => this.overwrite(cx) }));
+          .child(button("nw-reload", "Reload", { tip: "Use the version on disk", st: this.s.reload, action: cx => this.reload(cx) }))
+          .child(button("nw-overwrite", "Overwrite", { tip: "Keep your version", kind: "danger", st: this.s.overwrite, action: cx => this.overwrite(cx) }));
 
     const dates = this.path && this.created
       ? `Created ${formatWhen(this.created)} · Edited ${relative(this.edited, now)}`
       : "Not saved yet";
     const foot = h_flex().h(52).px(18).gap(10).items_center().flex_none()
       .when(Boolean(this.path), el => el.child(button("nw-delete", this.armed ? "Delete? Click again" : "Delete",
-        { tip: this.armed ? "Click again within 3 seconds to move it to the Trash" : "Move to Trash", kind: "danger", action: cx => this.remove(cx) })))
+        { tip: this.armed ? "Click again within 3 seconds to move it to the Trash" : "Move to Trash", kind: "danger", st: this.s.delete, action: cx => this.remove(cx) })))
       .when(Boolean(this.error), el => el.child(div().min_w(0).truncate().text_size(11.5).text_color(t.blocked).child(this.error)))
       .child(div().flex_1())
-      .child(button("nw-copy", "Copy", { tip: "Copy the selected text, or the whole note (Cmd+C)", action: cx => this.copy(cx, true) }))
+      .child(button("nw-copy", "Copy", { tip: "Copy the selected text, or the whole note (Cmd+C)", st: this.s.copy, action: cx => this.copy(cx, true) }))
       .child(div().flex_none().text_size(11.5).text_color(t.dim).tooltip(this.edited ? `Edited ${formatWhen(this.edited)}` : "").child(dates));
 
-    const content = v_flex().id("note-window").track_focus(this.handle).size_full().pt(4).bg(t.popover).text_color(t.foreground)
-      .on_key_down((e, cx) => { if (e.key === "escape") { cx.stop_propagation(); this.finish(cx); } })
+    const content = onTabOut(v_flex().id("note-window").track_focus(this.handle).size_full().pt(4).bg(t.popover).text_color(t.foreground)
+      .on_key_down((e, cx) => {
+        if (e.key === "escape") { cx.stop_propagation(); this.finish(cx); return; }
+        if (e.key === "enter" && e.modifiers?.platform) { cx.stop_propagation(); this.save(cx); return; }
+        if (isTab(e)) { cx.stop_propagation(); cycle(this.order(), e.modifiers.shift); cx.notify(); }
+      }), (back, cx) => { cycle(this.order(), back); cx.notify(); })
       .child(head)
       .when(edit, el => el.child(toolbar))
       .child(div().h(edit ? 0 : 6).flex_none())

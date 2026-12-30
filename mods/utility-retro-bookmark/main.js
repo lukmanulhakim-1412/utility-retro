@@ -3,9 +3,13 @@ import { R, overlay } from "./style.js";
 // Only this panel writes storage: ~/herdr-utility-retro/bookmarks.json (see store.js).
 // The form window answers through shared("utility-retro-bookmark.reply").
 // Runs /usr/bin/open (exec) with the link as one argument; nothing is joined into a shell string.
+// Keyboard: a click or Cmd-Option-Right from the terminal (pane.go) gives the panel the keyboard. Tab moves
+// Settings -> "+ Add" -> category chips (Left/Right pick) -> list. In the list Up/Down/Home/End move, Enter opens
+// the link, Shift-Enter edits it, Delete arms delete and Enter (or Delete again) confirms, Esc cancels.
 import { View, div, svg } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
-import { theme, openOverlay, shared, setShared, exec, notify, readTextFile, home } from "herdr";
+import { v_flex, h_flex, ScrollHandle } from "gpui-base";
+import { theme, openOverlay, shared, setShared, exec, notify, readTextFile, home, nextCommand, checking } from "herdr";
+import { stop as focusStop, release, cycle, isTab, isPress, listMove, button, ring, settle } from "./kbd.js";
 import { JsonFile } from "./store.js";
 import { BROWSERS, buildOpenArgs, buildDirectLaunch, pickProfileDir, parseLocalState, cleanData, defaultData, domainOf, filterTools, saveTool, removeTool, applyCategories, applyProfiles, profileLabel } from "./model.js";
 
@@ -32,11 +36,63 @@ export default class Tools extends View {
     this.filter = "all";
     this.confirming = null;
     this.replies = new Map();
+    this.list = focusStop(cx);
+    this.gear = focusStop(cx);
+    this.addBtn = focusStop(cx);
+    this.chips = focusStop(cx);
+    this.scroll = ScrollHandle.new();
+    this.cursor = null;              // id of the bookmark the keyboard is on
+    if (checking()) return;
+    // pane.go lands here as "focus", and so does closing a window or menu over it.
+    cx.spawn(async cx => {
+      try {
+        for (;;) { if (await nextCommand() === "focus") { this.list.focus(); cx.notify(); await cx.sleep(30); cx.notify(); } }
+      } catch { /* closed */ }
+    });
   }
 
   save() { this.file.save(this.data); }
 
-  close() { this.closed = true; this.file.stop(); }
+  close() { this.closed = true; this.file.stop(); release([this.list, this.gear, this.addBtn, this.chips]); this.scroll?.release(); }
+
+  onListKey(e, shown, cx) {
+    const at = shown.findIndex(i => i.id === this.cursor);
+    const to = listMove(e, at, shown.length);
+    if (to !== null) {
+      cx.stop_propagation();
+      if (this.confirming) this.confirming = null;
+      this.cursor = shown[to].id;
+      this.scroll.scroll_to_item(to);
+      cx.notify();
+      return;
+    }
+    if (at < 0) return;
+    const tool = shown[at], m = e.modifiers ?? {};
+    const plain = !m.platform && !m.control && !m.alt;
+    if (e.key === "escape" && this.confirming) { cx.stop_propagation(); this.confirming = null; cx.notify(); return; }
+    if ((e.key === "delete" || e.key === "backspace") && plain && !m.shift) {
+      cx.stop_propagation();
+      if (this.confirming === tool.id) this.remove(tool.id, cx); else this.arm(tool.id, cx);
+      return;
+    }
+    // The ⋯ menu only holds Edit and Delete, and a popup opens at the pointer: from the keyboard, Shift-Enter edits
+    // and Delete deletes.
+    if (e.key === "enter" && plain && m.shift) { cx.stop_propagation(); this.edit(tool); return; }
+    if (e.key === "enter" && plain) {
+      cx.stop_propagation();
+      if (this.confirming === tool.id) this.remove(tool.id, cx); else this.open(tool);
+    }
+  }
+
+  onChipKey(e, cx) {
+    const m = e.modifiers ?? {};
+    if ((e.key !== "left" && e.key !== "right") || m.platform || m.control || m.alt || m.shift) return;
+    cx.stop_propagation();
+    const keys = ["all", ...this.data.categories];
+    const i = Math.max(0, keys.indexOf(this.filter));
+    this.filter = keys[(i + (e.key === "right" ? 1 : -1) + keys.length) % keys.length];
+    cx.notify();
+  }
 
   async open(original) {
     let tool = original;
@@ -124,27 +180,33 @@ export default class Tools extends View {
     const stop = (_e, cx) => cx.stop_propagation();
     if (this.filter !== "all" && !this.data.categories.includes(this.filter)) this.filter = "all";
     const shown = filterTools(this.data.tools, this.filter);
+    const listFocused = this.list.is();
+    if (this.cursor !== null && !shown.some(i => i.id === this.cursor)) this.cursor = null;
+    if (listFocused && this.cursor === null && shown.length) this.cursor = shown[0].id;
 
+    // The chip row is one Tab stop: its handle sits on the chosen chip, so the ring shows there.
     const chip = (key, label) => {
       const on = this.filter === key;
       return div().id(`tools-chip-${key}`).h(24).px(10).flex_none().flex().items_center().rounded(R(12)).cursor_pointer()
         .border_1().border_color(on ? t.accent : t.border).bg(on ? t.selected : "#00000000")
+        .when(on, el => ring(el.track_focus(this.chips.handle), t, 2))
         .text_size(11.5).text_color(on ? t.foreground : t.muted).font_medium()
         .hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.filter = key; cx.notify(); }).child(label);
     };
 
-    const iconButton = (id, icon, label, onClick, danger) => div().id(id).size(28).flex_none().flex().items_center().justify_center()
-      .rounded(R(8)).cursor_pointer().text_color(t.muted)
+    const iconButton = (id, icon, label, onClick, danger, focus) => button(div().id(id).size(28).flex_none().flex().items_center().justify_center()
+      .rounded(R(8)).cursor_pointer().text_color(t.muted).border_2().border_color("#00000000")
       .hover(s => danger ? s.bg("#ef444426").text_color("#ef4444") : s.bg(t.hover).text_color(t.foreground))
       .accessibility_label(label).tooltip(label).on_mouse_down("left", stop)
-      .on_click((_e, cx) => { cx.stop_propagation(); onClick(cx); }).child(svg(icon).size(14));
+      .on_click((_e, cx) => { cx.stop_propagation(); onClick(cx); }).child(svg(icon).size(14)), focus, t, cx => onClick(cx));
 
     const row = i => {
       const armed = this.confirming === i.id;
       const b = BROWSERS[i.browser] ?? BROWSERS.default;
       const pl = profileLabel(this.data, i), badge = pl ? `${b.label} · ${pl}` : b.label;
-      return h_flex().id(`tool-${i.id}`).w_full().px(12).py(8).gap(8).items_center().cursor_pointer()
-        .hover(s => s.bg(t.hover)).on_click(() => this.open(i))
+      return h_flex().id(`tool-${i.id}`).w_full().flex_none().px(12).py(8).gap(8).items_center().cursor_pointer()
+        .when(i.id === this.cursor, el => el.bg(listFocused ? t.selected : t.hover))
+        .hover(s => s.bg(t.hover)).on_click((_e, cx) => { this.cursor = i.id; cx.notify(); this.open(i); })
         .child(v_flex().flex_1().min_w(0).gap(2)
           .child(div().h(20).flex().items_center().text_size(12.8).truncate().text_color(t.foreground).child(i.name))
           .child(h_flex().gap(8).items_center().min_w(0).text_size(11)
@@ -164,20 +226,27 @@ export default class Tools extends View {
     };
 
     const list = shown.length
-      ? v_flex().id("tools-list").flex_1().min_h(0).overflow_y_scrollbar().mode("hover").children(shown.map(row))
+      ? v_flex().id("tools-list").flex_1().min_h(0).overflow_y_scrollbar().mode("hover").track_scroll(this.scroll).children(shown.map(row))
       : div().flex_1().flex().items_center().justify_center().text_size(12.5).text_color(t.muted)
           .child(this.data.tools.length ? "No bookmarks in this category" : "No bookmarks yet");
 
-    return v_flex().size_full().bg(t.background).text_color(t.foreground)
+    return v_flex().id("bookmark-panel").size_full().bg(t.background).text_color(t.foreground)
+      .track_focus(this.list.handle)
+      .on_mouse_down("left", (_e, cx) => { this.list.focus(); settle(cx); })
+      .on_key_down((e, cx) => {
+        if (isTab(e)) { cx.stop_propagation(); this.confirming = null; cycle([this.gear, this.addBtn, this.chips, this.list], e.modifiers.shift, cx); return; }
+        if (this.chips.is()) this.onChipKey(e, cx);
+        else if (this.list.is()) this.onListKey(e, shown, cx);
+      })
       .child(h_flex().h(40).px(12).gap(8).items_center().flex_none()
         .child(div().text_size(13).font_semibold().child("Bookmarks"))
         .child(div().text_size(11.5).text_color(t.dim).child(`${this.data.tools.length} links`))
         .child(div().flex_1())
-        .child(iconButton("tools-categories", "mods/utility-retro-bookmark/bookmark-gear.svg", "Settings", () => this.settings(), false))
-        .child(div().id("tools-add").h(24).px(10).flex_none().flex().items_center().rounded(R(12)).cursor_pointer()
-          .bg(t.solid).text_color(t.solid_foreground).text_size(11.5).font_semibold()
+        .child(iconButton("tools-categories", "mods/utility-retro-bookmark/bookmark-gear.svg", "Settings", () => this.settings(), false, this.gear))
+        .child(button(div().id("tools-add").h(24).px(10).flex_none().flex().items_center().rounded(R(12)).cursor_pointer()
+          .border_2().border_color(t.solid).bg(t.solid).text_color(t.solid_foreground).text_size(11.5).font_semibold()
           .accessibility_label("Add tool").hover(s => s.opacity(0.85))
-          .on_click(() => this.add()).child("+ Add")))
+          .on_click(() => this.add()).child("+ Add"), this.addBtn, t, () => this.add())))
       .child(h_flex().px(12).pb(8).gap(6).flex_wrap().flex_none()
         .child(chip("all", "All")).children(this.data.categories.map(c => chip(c, c))))
       .child(div().h(1).w_full().bg(t.border).flex_none())

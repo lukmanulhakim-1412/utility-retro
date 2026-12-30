@@ -237,6 +237,12 @@ When the sidebar is narrower than 160 px it becomes a rail:
 
 ## Watch out
 
+- **Keyboard in panels and windows** (shared `kbd.js`, one identical copy per mod): Enter and Space on a focused
+  element that has `track_focus` already run its `on_click`, so a mod must not handle them again (a switch would flip
+  twice). A multi-line `Editor` takes Tab as `input::Indent` in key context `Input`: bind tab/shift-tab to your own
+  actions in context `RetroFields > Input` and give the editor's direct wrapper `key_context("RetroFields")`. A second
+  `.focus(style)` replaces the first. `is_focused()` right after a focus move still answers for the old element, so
+  render again a moment later. Panels need `"focusable": true` and a `nextCommand()` loop that focuses on "focus".
 - **macOS only**: the title bar and window-button room, the Trash, Finder clipboard and folder picker,
   `osascript` notifications and `sips` all assume macOS. On Linux or Windows, warn the person before
   installing, and expect the Files panel's file operations, notifications and some previews to fail.
@@ -307,6 +313,10 @@ When the sidebar is narrower than 160 px it becomes a rail:
   first; a CNN ID article opens as Markdown without "ADVERTISEMENT" or "Pilihan Redaksi"; a BBC video falls back to
   its summary. Manage sources > + Source with `https://9to5mac.com/feed/`, a name and a new category adds that category
   to the drop-down; turning a source off removes its items.
+- Keyboard: from a terminal, Cmd-Option-Right puts the keyboard in the shown panel and Down moves its highlight (a
+  click on the panel's tab-bar button does the same); Cmd-Option-Left goes back. Tab in Text Comparer's Original
+  text moves to Modified text without indenting. In Todo details Tab reaches Notes, then Delete; Enter on Priority
+  opens its list, Esc closes only the list. Space on a Password switch flips it once.
 - Right-clicking a terminal opens the square `utility-retro-menu`, and notifications draw as square toasts.
 - Nothing in the window has rounded corners while Square corners is on.
 - Clock on Small hides the LCD block and shows "hh:mm AM  Wed 30 Dec" in the footer; Off shows only the gear.

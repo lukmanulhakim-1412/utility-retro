@@ -1,4 +1,5 @@
 {
   "place": "none",
-  "title": "Note"
+  "title": "Note",
+  "focusable": true
 }

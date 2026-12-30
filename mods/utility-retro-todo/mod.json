@@ -1,1 +1,1 @@
-{ "place": "none", "title": "Todo" }
+{ "place": "none", "title": "Todo", "focusable": true }
