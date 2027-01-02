@@ -42,7 +42,7 @@ export default class NoteWindow extends View {
 
     // Keyboard stops (Tab order is built in order()).
     this.s = {};
-    for (const k of ["preview", "edit", "save", "close", "reload", "overwrite", "delete", "copy"]) this.s[k] = kstop(cx);
+    for (const k of ["preview", "edit", "save", "close", "reload", "overwrite", "delete", "copy", "findtool", "prevm", "nextm", "case", "rep", "repall", "findclose"]) this.s[k] = kstop(cx);
     this.tools = {};
     for (const group of TOOLS) for (const [action] of group) this.tools[action] = kstop(cx);
     this.f = {};
@@ -59,6 +59,21 @@ export default class NoteWindow extends View {
     this.editor.on("submit", (e, cx) => this.entered(e, cx));
     this.editor.on("focus", (_e, cx) => { this.focusOn = "body"; this.f.editor.focused = true; cx.notify(); });
     this.editor.on("blur", (_e, cx) => { if (this.focusOn === "body") this.focusOn = ""; this.f.editor.focused = false; cx.notify(); });
+    // Find and replace bar (edit mode). Enter in Find selects the next match; Cmd+G / Shift+Cmd+G also step.
+    this.findOpen = false;
+    this.matchCase = false;
+    this.memo = { key: "", list: [] };
+    this.findInput = InputState.new({ value: "", placeholder: "Find" });
+    this.replaceInput = InputState.new({ value: "", placeholder: "Replace with" });
+    for (const [state, name] of [[this.findInput, "find"], [this.replaceInput, "replace"]]) {
+      state.on("focus", (_e, cx) => { this.f[name].focused = true; cx.notify(); });
+      state.on("blur", (_e, cx) => { this.f[name].focused = false; cx.notify(); });
+    }
+    this.findInput.on("change", (_e, cx) => cx.notify());
+    this.findInput.on("submit", (_e, cx) => this.step(false, cx));
+    this.replaceInput.on("submit", (_e, cx) => this.replaceOne(cx));
+    this.f.find = kfield(this.findInput, { listen: false });
+    this.f.replace = kfield(this.replaceInput, { listen: false });
     this.f.title = kfield(this.titleInput, { listen: false });
     this.f.editor = kfield(this.editor, { listen: false });
 
@@ -192,7 +207,7 @@ export default class NoteWindow extends View {
   order() {
     const s = this.s, edit = this.mode === "edit";
     const list = [edit && this.f.title, s.preview, s.edit, s.save, s.close];
-    if (edit) { for (const group of TOOLS) for (const [action] of group) list.push(this.tools[action]); list.push(this.f.editor); }
+    if (edit) { for (const group of TOOLS) for (const [action] of group) list.push(this.tools[action]); list.push(s.findtool); if (this.findOpen) list.push(this.f.find, this.f.replace, s.prevm, s.nextm, s.case, s.rep, s.repall, s.findclose); list.push(this.f.editor); }
     if (this.conflict !== null) list.push(s.reload, s.overwrite);
     if (this.path) list.push(s.delete);
     list.push(s.copy);
@@ -224,6 +239,81 @@ export default class NoteWindow extends View {
     this.changed(cx);
   }
 
+  // Every match of the Find text in the note: [{ start, end }]. Cached per text, query and case setting.
+  matches() {
+    const q = this.findInput.value(), text = this.editor.value();
+    const key = `${this.matchCase ? 1 : 0}\u0000${q}\u0000${text}`;
+    if (this.memo.key === key) return this.memo.list;
+    const list = [];
+    if (q) {
+      const fold = !this.matchCase;
+      const hay = fold ? text.toLowerCase() : text, needle = fold ? q.toLowerCase() : q;
+      if (hay.length === text.length && needle.length === q.length) {
+        for (let i = hay.indexOf(needle); i >= 0; i = hay.indexOf(needle, i + needle.length)) list.push({ start: i, end: i + needle.length });
+      }
+    }
+    this.memo = { key, list };
+    return list;
+  }
+
+  openFind(cx) {
+    if (this.mode !== "edit") this.setMode("edit", cx);
+    const r = this.editor.selected_range(), picked = this.editor.value().slice(r.start, r.end);
+    if (picked && !picked.includes("\n")) this.findInput.set_value(picked);
+    this.findOpen = true;
+    cx.timer.after(30, () => { this.findInput.focus(); });
+    cx.notify();
+  }
+
+  closeFind(cx) {
+    this.findOpen = false;
+    this.f.find.focused = false; this.f.replace.focused = false;
+    cx.timer.after(30, () => this.editor.focus());
+    cx.notify();
+  }
+
+  // Selects the next (or previous) match and puts the keyboard in the editor so the match shows.
+  step(back, cx) {
+    if (this.mode !== "edit") return;
+    const list = this.matches();
+    if (!list.length) { this.status = this.findInput.value() ? "No matches" : ""; cx.notify(); return; }
+    const sel = this.editor.selected_range();
+    let hit;
+    if (back) hit = [...list].reverse().find(m => m.start < sel.start) ?? list[list.length - 1];
+    else hit = list.find(m => m.start >= (sel.start === sel.end ? sel.start : sel.end)) ?? list[0];
+    this.editor.set_selected_range({ start: hit.start, end: hit.end });
+    this.editor.focus();
+    this.status = `${list.indexOf(hit) + 1} of ${list.length}`;
+    cx.notify();
+  }
+
+  replaceOne(cx) {
+    if (this.mode !== "edit") return;
+    const sel = this.editor.selected_range();
+    if (this.matches().some(m => m.start === sel.start && m.end === sel.end)) {
+      this.editor.replace(this.replaceInput.value());
+      this.changed(cx);
+    }
+    this.step(false, cx);
+  }
+
+  replaceAll(cx) {
+    if (this.mode !== "edit") return;
+    const list = this.matches();
+    if (!list.length) { this.status = "No matches"; cx.notify(); return; }
+    const text = this.editor.value(), by = this.replaceInput.value();
+    let out = "", at = 0;
+    for (const m of list) { out += text.slice(at, m.start) + by; at = m.end; }
+    out += text.slice(at);
+    this.editor.set_selected_range({ start: 0, end: text.length });
+    this.editor.replace(out);
+    this.editor.set_selected_range({ start: 0, end: 0 });
+    this.changed(cx);
+    this.status = `Replaced ${list.length}`;
+    this.editor.focus();
+    cx.notify();
+  }
+
   // Enter in a list item starts the next one (2., - , - [ ], > ); Enter on an empty item ends the list.
   entered(e, cx) {
     if (e?.shift || e?.secondary) return;
@@ -253,6 +343,9 @@ export default class NoteWindow extends View {
   command(c, cx) {
     if (c === "copy") return this.copy(cx);
     if (c === "save") return this.save(cx);
+    if (c === "find") return this.findOpen && (this.f.find.focused || this.f.replace.focused) ? this.closeFind(cx) : this.openFind(cx);
+    if (c === "find-next") return this.findOpen || this.findInput.value() ? this.step(false, cx) : this.openFind(cx);
+    if (c === "find-prev") return this.findOpen || this.findInput.value() ? this.step(true, cx) : this.openFind(cx);
     if (c === "toggle") return this.setMode(this.mode === "edit" ? "preview" : "edit", cx);
     if (c === "bold" || c === "italic" || c === "link") return this.tool(c, cx);
   }
@@ -311,8 +404,28 @@ export default class NoteWindow extends View {
     const toolbar = h_flex().h(46).px(18).gap(8).items_center().flex_none()
       .children(TOOLS.map((group, g) => h_flex().id(`nw-tools-${g}`).flex_none().rounded(R(6)).border_1().border_color(t.input).bg(t.raised).overflow_hidden()
         .children(group.map((tool, i) => toolButton(tool, i === group.length - 1)))))
+      .child(h_flex().id("nw-find-group").flex_none().rounded(R(6)).border_1().border_color(this.findOpen ? t.accent : t.input).bg(this.findOpen ? t.selected : t.raised).overflow_hidden()
+        .child(kbutton(h_flex().id("nw-tool-find").size(30).items_center().justify_center().border_2().border_color("#00000000")
+          .text_color(this.findOpen ? t.accent : t.muted).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.accent))
+          .tooltip("Find and replace (Cmd+F)").on_mouse_down("left", stop)
+          .on_click((_e, cx) => { cx.stop_propagation(); this.findOpen ? this.closeFind(cx) : this.openFind(cx); }), this.s.findtool, t, cx => this.openFind(cx))
+          .child(svg("mods/utility-retro-note-window/icons/find.svg").size(15))))
       .child(div().flex_1())
       .child(div().flex_none().text_size(11).text_color(t.dim).child("Markdown"));
+
+    const fieldBox = (state, name, hold) => Input.new(state).flex_1().min_w(0).h(28).px(8).rounded(R(6)).border_1()
+      .border_color(this.f[name].focused ? t.accent : t.input).bg(t.background).text_size(12.5).text_color(t.foreground);
+    const total = this.findOpen ? this.matches().length : 0;
+    const findbar = h_flex().h(40).px(18).gap(6).items_center().flex_none()
+      .child(fieldBox(this.findInput, "find"))
+      .child(fieldBox(this.replaceInput, "replace"))
+      .child(div().flex_none().w(52).text_size(11.5).text_color(t.dim).child(this.findInput.value() ? `${total} found` : ""))
+      .child(button("nw-prevm", "↑", { tip: "Previous match (Shift+Cmd+G)", st: this.s.prevm, action: cx => this.step(true, cx) }))
+      .child(button("nw-nextm", "↓", { tip: "Next match (Cmd+G, Enter)", st: this.s.nextm, action: cx => this.step(false, cx) }))
+      .child(button("nw-case", "Aa", { tip: this.matchCase ? "Match case: on" : "Match case: off", on: this.matchCase, st: this.s.case, action: cx => { this.matchCase = !this.matchCase; cx.notify(); } }))
+      .child(button("nw-rep", "Replace", { tip: "Replace this match (Enter in the Replace field)", st: this.s.rep, action: cx => this.replaceOne(cx) }))
+      .child(button("nw-repall", "All", { tip: "Replace all matches", st: this.s.repall, action: cx => this.replaceAll(cx) }))
+      .child(button("nw-findclose", "✕", { tip: "Close find (Esc)", st: this.s.findclose, action: cx => this.closeFind(cx) }));
 
     const body = edit
       ? tabOut(div().id("nw-editor")).flex_1().min_h(0).mx(18).py(10).rounded(R(8)).border_1().overflow_hidden()
@@ -346,12 +459,17 @@ export default class NoteWindow extends View {
 
     const content = onTabOut(v_flex().id("note-window").track_focus(this.handle).size_full().pt(4).bg(t.popover).text_color(t.foreground)
       .on_key_down((e, cx) => {
-        if (e.key === "escape") { cx.stop_propagation(); this.finish(cx); return; }
+        if (e.key === "escape") {
+          cx.stop_propagation();
+          if (this.findOpen && (this.f.find.focused || this.f.replace.focused)) this.closeFind(cx); else this.finish(cx);
+          return;
+        }
         if (e.key === "enter" && e.modifiers?.platform) { cx.stop_propagation(); this.save(cx); return; }
         if (isTab(e)) { cx.stop_propagation(); cycle(this.order(), e.modifiers.shift); cx.notify(); }
       }), (back, cx) => { cycle(this.order(), back); cx.notify(); })
       .child(head)
       .when(edit, el => el.child(toolbar))
+      .when(edit && this.findOpen, el => el.child(findbar))
       .child(div().h(edit ? 0 : 6).flex_none())
       .child(body)
       .when(Boolean(conflict), el => el.child(conflict))

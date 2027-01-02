@@ -74,7 +74,6 @@ export default class Tools extends View {
       .on_key_down((e, cx) => this.onKey(e, cx))
       .child(h_flex().h(40).px(12).gap(8).items_center().flex_none()
         .child(div().text_size(13).font_semibold().child("Tools"))
-        .child(div().text_size(11.5).text_color(t.dim).child("DevOps"))
         .child(div().flex_1())
         .child(div().text_size(11.5).text_color(t.dim).child(`${TOOLS.length} ${TOOLS.length === 1 ? "tool" : "tools"}`)))
       .child(div().h(1).w_full().bg(t.border).flex_none())

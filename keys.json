@@ -46,13 +46,19 @@
     "cmd-k": "utility-retro-note-window.link",
     "cmd-e": "utility-retro-note-window.toggle",
     "cmd-s": "utility-retro-note-window.save",
-    "cmd-c": "utility-retro-note-window.copy"
+    "cmd-c": "utility-retro-note-window.copy",
+    "cmd-f": "utility-retro-note-window.find",
+    "cmd-g": "utility-retro-note-window.find-next",
+    "cmd-shift-g": "utility-retro-note-window.find-prev"
   },
   "mod:utility-retro-note-window > Input": {
     "cmd-b": "utility-retro-note-window.bold",
     "cmd-i": "utility-retro-note-window.italic",
     "cmd-k": "utility-retro-note-window.link",
     "cmd-e": "utility-retro-note-window.toggle",
-    "cmd-s": "utility-retro-note-window.save"
+    "cmd-s": "utility-retro-note-window.save",
+    "cmd-f": "utility-retro-note-window.find",
+    "cmd-g": "utility-retro-note-window.find-next",
+    "cmd-shift-g": "utility-retro-note-window.find-prev"
   }
 }
