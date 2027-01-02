@@ -7,7 +7,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { machines, run, theme } from "herdr";
 import { PANEL, channel, errorText, machine, panelHidden, takenRequests, viewedMachine } from "./host.js";
 import { MARK, SIZE, icon, iconButton, statusLine, tabButton, textSizes } from "./ui.js";
-import { machineKey, machineLabel } from "./model.js";
+import { machineKey } from "./model.js";
 import { clockRegions, machineUnavailable, regionsChanged, scanNotice } from "./view-model.js";
 import { takeRequest, tidyStore } from "./requests.js";
 import InstalledTab from "./installed-tab.js";
@@ -270,31 +270,8 @@ export default class Panel {
       .items_center()
       .border_b(1)
       .border_color(t.border)
-      .child(svg(MARK).size(SIZE.mark).flex_none().text_color(t.foreground))
       .child(div().flex_none().font_semibold().child("SkillsGate"))
       .child(div().flex_1())
-      .child(
-        h_flex()
-          .id("sg-machine")
-          .h(SIZE.pill)
-          .min_w(0)
-          .max_w(SIZE.pillMax)
-          .pl(10)
-          .pr(6)
-          .gap(3)
-          .items_center()
-          .rounded(R(999))
-          .border_1()
-          .border_color(t.border)
-          .bg(t.raised)
-          .text_size(ts.small)
-          .text_color(t.muted)
-          .cursor_pointer()
-          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .on_click((_e, cx) => this.select("machines", cx))
-          .child(div().min_w(0).truncate().child(machineLabel(on)))
-          .child(svg(icon("chevron-right")).size(SIZE.tinyIcon).flex_none()),
-      )
       .child(iconButton("sg-close", "close", () => run("layout.hide", { id: "panel" }), t));
   }
 

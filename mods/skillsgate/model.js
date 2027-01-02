@@ -154,7 +154,7 @@ export const toolByName = (tools, name) => tools.find((tool) => tool.name === na
 
 // `on` is a machine's name, or null for this computer.
 export const machineKey = (on) => on ?? "";
-export const machineLabel = (on) => on ?? "This computer";
+export const machineLabel = (on) => on ?? "silverstone";
 
 // The lock file the desktop app also reads and writes.
 export const lockPath = (scan) => scan.home + "/.agents/.skill-lock.json";

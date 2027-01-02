@@ -19,6 +19,7 @@ export default class InstalledTab {
     this.query = "";
     this.tool = null; // the chip that filters the list, or null for All
     this.typing = false;
+    this.menuOpen = false; // the tool drop-down
     this.input = InputState.new({ placeholder: "Filter skills" });
     this.input.on("change", (_e, cx) => {
       this.query = this.input.value();
@@ -35,7 +36,7 @@ export default class InstalledTab {
   }
 
   render(on, state, t, ts) {
-    const tab = v_flex().flex_1().min_h(0);
+    const tab = v_flex().flex_1().min_h(0).relative();
     const body = installedBody(state);
     if (body === "error") return tab.child(this.errorState(on, state, t, ts));
     if (body === "skeleton") return tab.child(this.filterField(t, ts)).child(skeletonRows(t));
@@ -44,17 +45,15 @@ export default class InstalledTab {
     const tool = activeTool(chips, this.tool);
     const shown = filterSkills(state.skills, { query: this.query, tool });
     return tab
-      .child(this.filterField(t, ts))
-      .child(this.chipRow(chips, state.skills.length, tool, t, ts))
-      .child(this.list(on, shown, t, ts));
+      .child(this.topRow(chips, state.skills.length, tool, t, ts))
+      .child(this.list(on, shown, t, ts))
+      .when(this.menuOpen, (el) => el.child(this.menu(chips, state.skills.length, tool, t, ts)));
   }
 
-  filterField(t, ts) {
+  filterField(t, ts, bare = false) {
     return h_flex()
       .flex_none()
-      .mx(10)
-      .mt(10)
-      .mb(8)
+      .when(!bare, (el) => el.mx(10).mt(10).mb(8))
       .h(SIZE.field)
       .px(10)
       .gap(8)
@@ -67,45 +66,97 @@ export default class InstalledTab {
       .child(Input.new(this.input).flex_1().min_w(0).h_full().text_size(ts.base).text_color(t.foreground));
   }
 
-  chipRow(chips, total, tool, t, ts) {
-    const chip = (id, label, count, selected, onClick) =>
-      h_flex()
-        .id(id)
-        .h(SIZE.chip)
-        .px(9)
-        .gap(5)
-        .flex_none()
-        .items_center()
-        .rounded(R(999))
-        .border_1()
-        .border_color(selected ? t.accent : t.border)
-        .bg(selected ? t.selected : t.background)
-        .text_size(ts.tiny)
-        .text_color(selected ? t.foreground : t.muted)
-        .cursor_pointer()
-        .hover((s) => s.bg(t.hover).text_color(t.foreground))
-        .on_click(onClick)
-        .child(label)
-        .child(div().text_color(t.dim).child(String(count)));
+  // Filter field and the tool drop-down on one row.
+  topRow(chips, total, tool, t, ts) {
+    const stop = (_e, cx) => cx.stop_propagation();
+    const current = tool === null ? { label: "All", count: total } : { label: toolLabel(tool), count: chips.find((c) => c.name === tool)?.count ?? 0 };
     return h_flex()
       .flex_none()
-      .flex_wrap()
-      .px(10)
-      .pb(6)
+      .mx(10)
+      .mt(10)
+      .mb(8)
       .gap(6)
+      .child(this.filterField(t, ts, true).flex_1().min_w(0))
       .child(
-        chip("sg-chip-all", "All", total, tool === null, (_e, cx) => {
-          this.tool = null;
-          cx.notify();
-        }),
-      )
-      .children(
-        chips.map((c) =>
-          chip(`sg-chip-${c.name}`, toolLabel(c.name), c.count, tool === c.name, (_e, cx) => {
-            this.tool = this.tool === c.name ? null : c.name;
+        h_flex()
+          .id("sg-tool-select")
+          .h(SIZE.field)
+          .px(10)
+          .gap(6)
+          .flex_none()
+          .items_center()
+          .rounded(R(8))
+          .border_1()
+          .border_color(this.menuOpen ? t.accent : t.input)
+          .bg(t.background)
+          .text_size(ts.small)
+          .cursor_pointer()
+          .hover((s) => s.bg(t.hover))
+          .tooltip("Filter by tool")
+          .on_mouse_down("left", stop)
+          .on_click((_e, cx) => {
+            cx.stop_propagation();
+            this.menuOpen = !this.menuOpen;
             cx.notify();
-          }),
-        ),
+          })
+          .child(div().text_color(t.foreground).child(current.label))
+          .child(div().text_color(t.dim).child(String(current.count)))
+          .child(div().text_size(9).text_color(t.dim).child(this.menuOpen ? "▴" : "▾")),
+      );
+  }
+
+  menu(chips, total, tool, t, ts) {
+    const stop = (_e, cx) => cx.stop_propagation();
+    const close = (_e, cx) => {
+      cx.stop_propagation();
+      this.menuOpen = false;
+      cx.notify();
+    };
+    const item = (id, label, count, selected, name) =>
+      h_flex()
+        .id(id)
+        .h(28)
+        .flex_none()
+        .px(10)
+        .gap(8)
+        .items_center()
+        .cursor_pointer()
+        .bg(selected ? t.selected : "#00000000")
+        .hover((s) => s.bg(t.hover))
+        .on_mouse_down("left", stop)
+        .on_click((_e, cx) => {
+          cx.stop_propagation();
+          this.tool = name;
+          this.menuOpen = false;
+          cx.notify();
+        })
+        .child(div().w(10).flex_none().text_size(11).text_color(t.accent).child(selected ? "●" : ""))
+        .child(div().flex_1().min_w(0).truncate().text_size(ts.small).text_color(selected ? t.foreground : t.muted).child(label))
+        .child(div().flex_none().text_size(ts.tiny).text_color(t.dim).child(String(count)));
+    return div()
+      .absolute()
+      .inset_0()
+      .child(div().id("sg-menu-backdrop").absolute().inset_0().on_mouse_down("left", stop).on_click(close))
+      .child(
+        div()
+          .absolute()
+          .top(46)
+          .right(10)
+          .w(190)
+          .child(div().absolute().top(3).left(3).right(-3).bottom(-3).bg("#5c6412"))
+          .child(
+            v_flex()
+              .id("sg-tool-menu")
+              .relative()
+              .on_mouse_down("left", stop)
+              .py(4)
+              .rounded(R(6))
+              .border_2()
+              .border_color(t.border)
+              .bg(t.popover)
+              .child(item("sg-chip-all", "All", total, tool === null, null))
+              .children(chips.map((c) => item(`sg-chip-${c.name}`, toolLabel(c.name), c.count, tool === c.name, c.name))),
+          ),
       );
   }
 

@@ -461,7 +461,7 @@ export default class FileEditor extends View {
         const got = await this.pull(d);
         const text = got.text;
         if (!this.docs.includes(d)) return;
-        d.pending = got; this.apply(d);
+        d.pending = got; this.adoptPending(d);
         if (text === null && draft === null) { d.error = "This file is no longer there"; return; }
         if (text?.includes("\0")) { d.error = "A binary file: there is no text to show"; return; }
         const long = (text?.length ?? 0) > MOST;
@@ -593,7 +593,7 @@ export default class FileEditor extends View {
           if (d.base !== null && !d.readonly) { d.base = null; d.dirty = true; d.temporary = false; d.notice = "gone"; this.store(); cx.notify(); }
           return;
         }
-        if (text === d.base) { this.apply(d); return; }
+        if (text === d.base) { this.adoptPending(d); return; }
         if (text.includes("\0") || text.length > MOST) return;
         if (d.dirty && d.text !== text) { d.notice = "changed"; d.disk = text; }
         else {
@@ -840,7 +840,7 @@ export default class FileEditor extends View {
   // The file's text, as it is on disk, becomes the editor's.
   take(d, text, cx) {
     const sel = d.state.selected_range();
-    this.apply(d);
+    this.adoptPending(d);
     d.base = d.text = d.prev = text;
     this.textStats(d);
     d.dirty = false; d.notice = null; d.disk = null;
@@ -971,7 +971,9 @@ export default class FileEditor extends View {
   }
 
   // The last pull() is what the file is now: remember whether it is sops, and its bytes.
-  apply(d) {
+  // Named apart from apply(d, r), the edit one: a second apply() in the class replaced it, so
+  // Replace, Replace all and the Markdown shortcuts did nothing.
+  adoptPending(d) {
     if (!d.pending) return;
     d.sops = d.pending.sops; d.cipher = d.pending.sops ? d.pending.raw : null; d.pending = null;
   }
@@ -983,7 +985,7 @@ export default class FileEditor extends View {
     if (!now.sops) throw new Error("The file is not encrypted any more: close and open it again");
     if (now.raw !== d.cipher) { d.pending = now; d.notice = "changed"; d.disk = now.text; return false; }
     await sops.encrypt(d.path, text);
-    d.pending = { sops: true, raw: await readTextFile(d.path, { on: d.on }) }; this.apply(d);
+    d.pending = { sops: true, raw: await readTextFile(d.path, { on: d.on }) }; this.adoptPending(d);
     return true;
   }
 
@@ -1830,24 +1832,29 @@ export default class FileEditor extends View {
     return out;
   }
 
-  // Markdown's own row: what the shortcuts do, as buttons.
+  // Markdown's own row: what the shortcuts do, as square icon buttons in bordered groups (as in the notes).
   tools(t, side) {
-    const b = (name, label, tip, o) => this.button(t, `fe-md-${name}-${side.k}`, label, hint(tip, name), cx => {
-      this.enter(side);
-      // The press leaves the keyboard in a find field, where command() would do nothing.
-      side.find.focused = null;
-      this.command(name, cx); this.focus();
-    }, { ...o, name: tip });
-    return h_flex().id(`fe-tools-${side.k}`).h(32).flex_none().px(6).gap(1).items_center().border_b(1).border_color(t.border).overflow_hidden()
-      .child(b("bold", "B", "Bold", { bold: true }))
-      .child(b("italic", "I", "Italic", { italic: true }))
-      .child(b("strike", "S", "Strikethrough"))
-      .child(b("code", "</>", "Code"))
-      .child(b("link", "Link", "Link"))
-      .child(div().w(1).h(14).mx(5).flex_none().bg(t.border))
-      .child(b("bullets", "• List", "Bulleted list"))
-      .child(b("numbers", "1. List", "Numbered list"))
-      .child(b("tasks", "☐ Tasks", "Task list: again ticks them"));
+    const cell = ([name, tip], last) => {
+      const [act, press] = this.uses(cx => {
+        this.enter(side);
+        // The press leaves the keyboard in a find field, where command() would do nothing.
+        side.find.focused = null;
+        this.command(name, cx); this.focus();
+      });
+      return h_flex().id(`fe-md-cell-${name}-${side.k}`).size(26).flex_none().items_center().justify_center()
+        .when(!last, el => el.border_r_1().border_color(t.input))
+        .child(C.control(t, `fe-md-${name}-${side.k}`, act, { tip: hint(tip, name), name: tip, press, hover: s => s.bg(t.hover).text_color(t.accent) })
+          .size_full().items_center().justify_center().text_color(t.muted)
+          .child(svg(`mods/${MOD}/icons/${name}.svg`).size(14).flex_none()));
+    };
+    const groups = [
+      [["bold", "Bold"], ["italic", "Italic"], ["strike", "Strikethrough"]],
+      [["code", "Code"], ["link", "Link"]],
+      [["bullets", "Bulleted list"], ["numbers", "Numbered list"], ["tasks", "Task list: again ticks them"]],
+    ];
+    return h_flex().id(`fe-tools-${side.k}`).h(36).flex_none().px(8).gap(8).items_center().border_b(1).border_color(t.border).overflow_hidden()
+      .children(groups.map((g, i) => h_flex().id(`fe-md-group-${i}-${side.k}`).flex_none().rounded(R(6)).border_1().border_color(t.input).bg(t.raised).overflow_hidden()
+        .children(g.map((tool, j) => cell(tool, j === g.length - 1)))));
   }
 
   finder(t, side, d) {
@@ -2438,7 +2445,7 @@ export default class FileEditor extends View {
         this.focus();
       }),
       // What is on disk now is what a save may replace.
-      act(`fe-n-mine-${d.n}`, "Keep my text", () => { this.apply(d); d.base = d.disk; d.disk = null; d.notice = null; d.dirty = d.text !== d.base; this.store(); this.focus(); }, true));
+      act(`fe-n-mine-${d.n}`, "Keep my text", () => { this.adoptPending(d); d.base = d.disk; d.disk = null; d.notice = null; d.dirty = d.text !== d.base; this.store(); this.focus(); }, true));
     if (d.notice === "gone") return row("This file is no longer on disk: it was moved or deleted. Saving writes it again.",
       act(`fe-n-ok-${d.n}`, "OK", () => { d.notice = null; this.focus(); }));
     return null;
